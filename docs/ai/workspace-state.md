@@ -7,7 +7,7 @@
 | 仓库 | 路径 | 角色 | 当前分支 | 版本/状态 |
 |---|---|---|---|---|
 | `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | 见 `VERSION` |
-| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 待初始化 Git | 已接入框架 0.3.0-SNAPSHOT |
+| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | `main` | 已接入框架 0.3.0，`ai-learn-v0.1.0` |
 | `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | 第一个业务原型 |
 
 ## 本机环境
