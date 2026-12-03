@@ -6,7 +6,8 @@
 
 | 仓库 | 路径 | 角色 | 职责 |
 |---|---|---|---|
-| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | 通用 AI 能力、Starter、前端包、生成器、Skills、契约与测试 |
+| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | 通用 AI 能力、Starter、生成器、Skills、契约与测试 |
+| `ai-platform-front` | `C:\IdeaProjects\ai-platform-front` | 框架前端仓 | 通用请求与对话组件，供业务前端复用 |
 | `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 第一个垂直切片：知识库 + 对话 + 业务工具 |
 | `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | ai-learn 的交互原型、mock、规格与截图，不作为生产实现 |
 

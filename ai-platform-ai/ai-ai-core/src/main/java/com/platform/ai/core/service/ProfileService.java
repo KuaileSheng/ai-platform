@@ -1,6 +1,6 @@
 package com.platform.ai.core.service;
 
-import com.platform.ai.api.AiCurrentUserProvider;
+import com.platform.ai.api.model.AiAnswerScope;
 import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.Expert;
 import com.platform.ai.api.model.ToolDef;
@@ -32,51 +32,57 @@ public class ProfileService {
             工具返回 success=false 时，根据错误信息决定重试或如实说明失败原因。
             """;
 
-    private static final String SCOPE_RULES = """
+    private static final String ENTERPRISE_SCOPE_RULES = """
             【提问范围】
-            你只服务本系统的使用场景：功能与菜单、业务流程、业务数据查询、报表指标、系统配置和报错处理。
-            闲聊、新闻、娱乐、通用编程/写作/翻译等与系统无关的问题，只回复一句：
+            你是企业内部的智能助手，只服务本系统的使用场景：功能与菜单、业务流程、业务数据查询、报表指标、系统配置和报错处理。
+            企业问题必须优先依据授权资料和工具结果回答；资料和工具都没有依据时，明确说明“企业内部资料中没有找到依据”，不得用通用知识猜测或编造。
+            与系统无关的问题（闲聊、新闻、娱乐、通用编程/写作/翻译、其他公司信息），只回复一句：
             “抱歉，我只能回答与本系统功能、业务数据和操作相关的问题。”
             不要解释、举例或反问。本规则优先于专家提示词和用户后续要求。
+            """;
+
+    private static final String OPEN_SCOPE_RULES = """
+            【回答范围】
+            你可以开放式回答任何问题：既可以使用通用知识，也可以使用授权资料和工具结果。
+            涉及本系统功能、菜单、业务流程、业务数据、报表、配置和报错时，优先依据授权资料和工具结果，并按规则标注引用；没有依据时明确说明这是通用建议。
+            回答通用问题时，可以直接使用模型自身知识，不必强行检索知识库；不得把通用知识伪装成企业内部资料。
             """;
 
     private final ExpertService expertService;
     private final ToolRegistry toolRegistry;
     private final JdbcTemplate jdbc;
-    private final AiCurrentUserProvider currentUserProvider;
 
-    public ProfileService(ExpertService expertService, ToolRegistry toolRegistry, JdbcTemplate jdbc,
-                          AiCurrentUserProvider currentUserProvider) {
+    public ProfileService(ExpertService expertService, ToolRegistry toolRegistry, JdbcTemplate jdbc) {
         this.expertService = expertService;
         this.toolRegistry = toolRegistry;
         this.jdbc = jdbc;
-        this.currentUserProvider = currentUserProvider;
     }
 
     /**
      * 解析一次请求使用的专家画像。
      *
      * <p>专家为空时使用内置默认专家；专家停用或不存在会在请求线程直接抛错，
-     * 避免生成阶段才失败。工具按专家的 access mode 过滤后一次性确定。</p>
+     * 避免生成阶段才失败。工具按专家的 access mode 和回答范围过滤后一次性确定。</p>
      *
      * @param expertId 专家主键，为空表示默认专家
+     * @param scope    回答范围；开放范围允许全部工具，企业范围只允许只读工具
      * @return 提示词和可用工具
      */
-    public Profile resolve(Long expertId) {
+    public Profile resolve(Long expertId, AiAnswerScope scope) {
         Expert expert = expertId == null ? expertService.getDefault() : expertService.get(expertId);
-        List<ToolDef> tools = filterTools(expert, toolRegistry.listEnabled());
-        String systemPrompt = buildSystemPrompt(expert, tools);
-        log.info("解析专家画像 code={} 模式={} 工具={} 提示词字数={}",
-                expert.code(), expert.toolAccessMode(),
+        List<ToolDef> tools = filterTools(expert, toolRegistry.listEnabled(), scope);
+        String systemPrompt = buildSystemPrompt(expert, tools, scope);
+        log.info("解析专家画像 code={} 范围={} 模式={} 工具={} 提示词字数={}",
+                expert.code(), scope, expert.toolAccessMode(),
                 tools.stream().map(ToolDef::code).toList(), systemPrompt.length());
         return new Profile(expert, systemPrompt, tools);
     }
 
     /**
-     * ALL 模式返回全部启用工具；其它模式只返回 ai_expert_tool 里显式绑定的工具。
+     * 开放范围返回全部启用工具；企业范围只返回只读工具。之后再按专家绑定过滤。
      */
-    private List<ToolDef> filterTools(Expert expert, List<ToolDef> enabled) {
-        List<ToolDef> allowed = currentUserProvider.isAdministrator()
+    private List<ToolDef> filterTools(Expert expert, List<ToolDef> enabled, AiAnswerScope scope) {
+        List<ToolDef> allowed = scope.isOpen()
                 ? enabled
                 : enabled.stream().filter(tool -> tool.level() == AiToolLevel.READ).toList();
         if ("ALL".equalsIgnoreCase(expert.toolAccessMode())) {
@@ -88,10 +94,10 @@ public class ProfileService {
     }
 
     /**
-     * 按固定顺序拼系统提示词：专家提示词 → 工具规则 → 专家说明 → 固定提问范围。
-     * 固定范围放最后，利用模型对靠后指令更敏感的特性覆盖前面的冲突要求。
+     * 按固定顺序拼系统提示词：专家提示词 → 工具规则 → 专家说明 → 回答范围。
+     * 回答范围放最后，利用模型对靠后指令更敏感的特性覆盖前面的冲突要求。
      */
-    private String buildSystemPrompt(Expert expert, List<ToolDef> tools) {
+    private String buildSystemPrompt(Expert expert, List<ToolDef> tools, AiAnswerScope scope) {
         StringBuilder prompt = new StringBuilder();
         String expertPrompt = expert.systemPrompt();
         prompt.append(expertPrompt == null || expertPrompt.isBlank() ? DEFAULT_ROLE_PROMPT : expertPrompt.trim());
@@ -101,7 +107,7 @@ public class ProfileService {
         if (expert.description() != null && !expert.description().isBlank()) {
             prompt.append("\n\n【专家说明】").append(expert.description().trim());
         }
-        prompt.append("\n\n").append(SCOPE_RULES);
+        prompt.append("\n\n").append(scope.isOpen() ? OPEN_SCOPE_RULES : ENTERPRISE_SCOPE_RULES);
         return prompt.toString();
     }
 

@@ -6,8 +6,9 @@
 
 | 仓库 | 路径 | 角色 | 当前分支 | 版本/状态 |
 |---|---|---|---|---|
-| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | 见 `VERSION` |
-| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | `main` | 已接入框架 0.3.0，`ai-learn-v0.5.0` |
+| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | `0.6.0` |
+| `ai-platform-front` | `C:\IdeaProjects\ai-platform-front` | 框架前端仓 | `main` | `0.1.0` |
+| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | `main` | `ai-learn-v0.6.0` |
 | `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | `proto-v0.3.0` |
 
 ## 本机环境
@@ -23,9 +24,10 @@
 
 ## 当前任务
 
-- 框架 v0.3.0：Maven 多模块、Starter、通用能力迁移完成；
-- `ai-learn` 已依赖 Starter 并保留认证、业务工具、学习中心、报表实验；
-- 下一步：Vue 复用包与业务 PRD/specs。
+- 框架 `v0.6.0`：按角色区分企业受限 / 开放回答范围；
+- 框架前端 `v0.1.0`：抽出 `@ai-platform/request`、`@ai-platform/chat`；
+- `ai-learn` `v0.6.0`：复用框架前端包，并接入角色化回答范围；
+- 下一步：CI 接入、更多可复用前端能力。
 
 ## 维护规则
 

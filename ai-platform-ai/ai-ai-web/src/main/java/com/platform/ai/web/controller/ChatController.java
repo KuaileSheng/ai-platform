@@ -1,6 +1,7 @@
 package com.platform.ai.web.controller;
 
 import com.platform.ai.api.AiCurrentUserProvider;
+import com.platform.ai.api.model.AiAnswerScope;
 import com.platform.ai.api.model.ChatRequest;
 import com.platform.ai.core.service.ChatService;
 import org.springframework.http.MediaType;
@@ -48,10 +49,12 @@ public class ChatController {
     @PostMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestBody ChatRequest request) {
         String username = currentUserProvider.currentUsername();
+        AiAnswerScope scope =
+                AiAnswerScope.forAdministrator(currentUserProvider.isAdministrator());
         SseEmitter emitter = new SseEmitter(240_000L);
         SseSink sink = new SseSink(emitter, objectMapper);
         try {
-            chatService.stream(username, request, sink);
+            chatService.stream(username, scope, request, sink);
         } catch (RuntimeException exception) {
             sink.event("error", Map.of("message", exception.getMessage()));
             sink.complete();
