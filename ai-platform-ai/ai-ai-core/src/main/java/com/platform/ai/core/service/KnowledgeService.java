@@ -144,7 +144,7 @@ public class KnowledgeService {
             return List.of();
         }
         String like = "%" + escapeLike(query.trim()) + "%";
-        String baseFilter = baseId == null ? "" : " and d.base_id = ?";
+        String baseFilter = baseId == null ? "" : " and d.base_id = ? ";
         String sql = """
                         select c.id, c.document_id, d.title, c.section_path, c.content
                         from ai_knowledge_chunk c
