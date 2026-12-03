@@ -7,7 +7,7 @@
 | 仓库 | 路径 | 角色 | 当前分支 | 版本/状态 |
 |---|---|---|---|---|
 | `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | 见 `VERSION` |
-| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 待初始化 Git | 第一个垂直切片 |
+| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 待初始化 Git | 已接入框架 0.3.0-SNAPSHOT |
 | `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | 第一个业务原型 |
 
 ## 本机环境
@@ -23,8 +23,9 @@
 
 ## 当前任务
 
-- 建立框架仓基础约束；
-- 下一步拆分 `ai-learn` 通用能力到框架仓。
+- 框架 v0.3.0：Maven 多模块、Starter、通用能力迁移完成；
+- `ai-learn` 已依赖 Starter 并保留认证、业务工具、学习中心、报表实验；
+- 下一步：Vue 复用包与业务 PRD/specs。
 
 ## 维护规则
 

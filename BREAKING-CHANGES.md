@@ -22,6 +22,28 @@
 
 ## 变更记录
 
+### v0.3.0 - 2026-12-03
+
+#### 影响范围
+
+- ai-learn 业务仓
+- 框架配置与数据库初始化
+
+#### 变更
+
+- 通用 AI 代码从 `com.learn.ai` 迁移到 `com.platform.ai`。
+- 模型配置从 `app.ai.*` 迁移到 `ai.platform.*`。
+- 框架表初始化迁移到 `classpath:db/ai-platform.sql`。
+- 业务仓需实现 `AiCurrentUserProvider`，并依赖 `ai-ai-spring-boot-starter`。
+
+#### 升级步骤
+
+1. 引入 `ai-platform-bom`；
+2. 添加 `ai-ai-spring-boot-starter`；
+3. 调整模型配置到 `ai.platform.*`；
+4. 实现 `AiCurrentUserProvider`；
+5. schema 初始化增加 `classpath:db/ai-platform.sql`。
+
 ### v0.1.0 - 2026-12-03
 
 - 初始化框架仓，暂无破坏性变更。

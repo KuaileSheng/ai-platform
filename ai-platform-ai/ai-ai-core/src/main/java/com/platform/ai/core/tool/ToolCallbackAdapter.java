@@ -1,0 +1,119 @@
+package com.platform.ai.core.tool;
+
+import com.platform.ai.api.model.ToolDef;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.definition.ToolDefinition;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+
+/**
+ * 把平台的工具定义适配成 Spring AI 的 {@link ToolCallback}。
+ *
+ * <p>模型只接受字母、数字、下划线和连字符的工具名，因此这里做名称归一化和重名处理；
+ * 执行失败返回结构化 JSON，不抛异常打断整段生成。</p>
+ */
+public final class ToolCallbackAdapter implements ToolCallback {
+
+    private static final Logger log = LoggerFactory.getLogger(ToolCallbackAdapter.class);
+    private static final Pattern INVALID_NAME = Pattern.compile("[^A-Za-z0-9_-]");
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final ToolDef tool;
+    private final String exposedName;
+    private final ToolRegistry registry;
+    private final Consumer<Map<String, Object>> eventPublisher;
+    private long callSequence;
+
+    private ToolCallbackAdapter(ToolDef tool, String exposedName, ToolRegistry registry,
+                                Consumer<Map<String, Object>> eventPublisher) {
+        this.tool = tool;
+        this.exposedName = exposedName;
+        this.registry = registry;
+        this.eventPublisher = eventPublisher;
+    }
+
+    /**
+     * 批量创建回调并处理重名：工具编码允许点号，但模型只接受字母、数字、下划线和连字符。
+     */
+    public static List<ToolCallback> createAll(List<ToolDef> tools, ToolRegistry registry,
+                                               Consumer<Map<String, Object>> eventPublisher) {
+        List<ToolCallback> callbacks = new ArrayList<>();
+        Set<String> usedNames = new HashSet<>();
+        for (ToolDef tool : tools) {
+            String base = INVALID_NAME.matcher(tool.code()).replaceAll("_");
+            String name = base;
+            int suffix = 2;
+            while (!usedNames.add(name)) {
+                name = base + "_" + suffix++;
+            }
+            callbacks.add(new ToolCallbackAdapter(tool, name, registry, eventPublisher));
+        }
+        return callbacks;
+    }
+
+    /**
+     * 把平台工具定义翻译成模型可读的工具定义；Schema 缺失时退化为无参数对象。
+     */
+    @Override
+    public ToolDefinition getToolDefinition() {
+        return ToolDefinition.builder()
+                .name(exposedName)
+                .description(tool.name() + "：" + (tool.description() == null ? "" : tool.description()))
+                .inputSchema(tool.schemaJson() == null || tool.schemaJson().isBlank() ? "{\"type\":\"object\"}" : tool.schemaJson())
+                .build();
+    }
+
+    /**
+     * 执行工具并推送 running/success/failed 事件；返回值必须是字符串，模型据此继续推理。
+     */
+    @Override
+    public String call(String toolInput) {
+        long callId = ++callSequence;
+        publish(callId, "running", null);
+        long start = System.currentTimeMillis();
+        Map<String, Object> arguments = parse(toolInput);
+        log.info("工具开始 code={} 参数={}", tool.code(), arguments);
+        String result = registry.invoke(tool.code(), arguments);
+        boolean success = !result.contains("\"success\":false");
+        log.info("工具结束 code={} 成功={} 返回长度={}", tool.code(), success,
+                result == null ? 0 : result.length());
+        publish(callId, success ? "success" : "failed", result);
+        return result;
+    }
+
+    private Map<String, Object> parse(String input) {
+        if (input == null || input.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return JSON.readValue(input, Map.class);
+        } catch (RuntimeException exception) {
+            return Map.of();
+        }
+    }
+
+    private void publish(long callId, String status, String message) {
+        if (eventPublisher == null) {
+            return;
+        }
+        Map<String, Object> event = new LinkedHashMap<>();
+        event.put("callId", callId);
+        event.put("toolCode", tool.code());
+        event.put("toolName", tool.name());
+        event.put("status", status);
+        if (message != null && !message.isBlank()) {
+            event.put("message", message.length() > 300 ? message.substring(0, 300) : message);
+        }
+        eventPublisher.accept(event);
+    }
+}

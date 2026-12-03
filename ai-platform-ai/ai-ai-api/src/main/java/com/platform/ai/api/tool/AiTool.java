@@ -1,0 +1,28 @@
+package com.platform.ai.api.tool;
+
+import java.util.Map;
+
+/**
+ * 业务工具的最小契约。
+ *
+ * <p>实现类加 {@code @Component} 后，启动时由 {@link ToolRegistry} 同步到 ai_tool 表；
+ * 模型只看到工具编码、名称、描述和参数 Schema，真正执行仍由注册中心分发。</p>
+ */
+public interface AiTool {
+
+    String code();
+
+    String name();
+
+    String description();
+
+    /**
+     * JSON Schema 字符串，例如 {@code {"type":"object","properties":{...}}}。
+     */
+    String inputSchema();
+
+    /**
+     * 执行工具并返回 JSON 字符串。
+     */
+    String execute(Map<String, Object> arguments) throws Exception;
+}

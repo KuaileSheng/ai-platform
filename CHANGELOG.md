@@ -4,6 +4,25 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- 建立 Maven 多模块：BOM、api、core、web、Starter、test。
+- 从 ai-learn 迁移模型、对话、知识库、工具、专家与通用控制器。
+- 增加 `AiCurrentUserProvider` 与 `AiTool` SPI。
+- 增加 `ai.platform.*` 配置与 Starter 自动装配。
+- 拆分框架表 schema 到 `classpath:db/ai-platform.sql`。
+- `ai-learn` 改为依赖 Starter，保留认证、业务工具、学习中心与报表实验。
+- 增加 `docs/specs/ai-platform-v0.3.0.md` 规格说明。
+
+### Verified
+
+- 框架 `mvn install` 通过；
+- `ai-learn` 编译、测试、打包通过；
+- 启动后 `/api/health`、登录、专家、知识库接口可用；
+- 工具启动同步成功。
+
 ## [0.2.3] - 2026-12-03
 
 ### Changed
