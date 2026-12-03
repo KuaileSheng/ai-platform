@@ -1,0 +1,1334 @@
+{
+  "version": "2026-12-03",
+  "title": "AI 应用工程师 · 可视化学习路径",
+  "subtitle": "先学本仓的 7 个速学章节，再进入 5 个通用能力阶段；共 6 个阶段、24 个可运行章节。",
+  "phases": [
+    {
+      "id": "phase-0",
+      "order": 0,
+      "title": "本仓速学",
+      "duration": "1–2 天",
+      "goal": "先掌握 ai-learn 的真实结构与主链路，再进入后面的通用能力阶段。",
+      "color": "#7c3aed",
+      "chapters": [
+        {
+          "id": "p0c1",
+          "order": "0.1",
+          "title": "四仓地图与依赖方向",
+          "duration": "1 小时",
+          "level": "入门",
+          "goal": [
+            "说清四个仓库各自负责什么",
+            "记住依赖方向：业务仓 → 框架仓，业务前端 → 框架前端",
+            "知道哪些修改应该放在框架仓，哪些必须留在业务仓"
+          ],
+          "concepts": [
+            {
+              "term": "框架仓",
+              "desc": "通用能力、Starter、SPI 和测试，不出现业务表名和业务工具名。"
+            },
+            {
+              "term": "业务仓",
+              "desc": "认证、业务工具、页面和业务规格；只消费框架，不复制框架源码。"
+            },
+            {
+              "term": "框架前端仓",
+              "desc": "请求、SSE、消息和引用组件；不含业务页面和业务接口。"
+            },
+            {
+              "term": "原型仓",
+              "desc": "交互和 mock，只做参考，不能替代 PRD。"
+            }
+          ],
+          "case": {
+            "type": "guide",
+            "title": "先确认自己改的是哪一层",
+            "desc": "按顺序读下面几份入口文档，再决定去哪个仓改代码。代码路径相对于工作区 C:\\IdeaProjects。",
+            "items": [
+              {
+                "label": "仓库规则与依赖方向",
+                "path": "ai-platform-parent/AGENTS.md",
+                "note": "四仓地图、角色、提交与版本规则"
+              },
+              {
+                "label": "当前工作区状态",
+                "path": "ai-platform-parent/docs/ai/workspace-state.md",
+                "note": "仓库、分支、版本快照"
+              },
+              {
+                "label": "框架整体架构",
+                "path": "ai-platform-parent/docs/architecture.md",
+                "note": "分层与模块职责"
+              },
+              {
+                "label": "业务需求",
+                "path": "ai-learn/docs/specs/prd/20261203-ai-learn-vertical-slice.md",
+                "note": "本期到底要做什么"
+              }
+            ]
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/AGENTS.md",
+              "note": "先读这一份，建立仓库地图"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-spring-boot-starter/src/main/java/com/platform/ai/starter/AiPlatformAutoConfiguration.java",
+              "note": "框架如何被业务仓装配"
+            },
+            {
+              "path": "ai-learn/pom.xml",
+              "note": "业务仓如何依赖框架 Starter"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "新增一个业务订单查询工具，应该放在哪里？",
+              "options": [
+                "框架仓 core",
+                "业务仓 ai-learn",
+                "框架前端包",
+                "原型仓"
+              ],
+              "answer": 1,
+              "explain": "业务工具属于具体业务，放在业务仓的 tool 包；框架只提供 AiTool 契约和注册中心。"
+            }
+          ],
+          "takeaway": "先判断改动属于哪一层，再决定去哪个仓改代码。"
+        },
+        {
+          "id": "p0c2",
+          "order": "0.2",
+          "title": "一次对话请求的完整链路",
+          "duration": "3 小时",
+          "level": "核心",
+          "goal": [
+            "从 /api/chat/stream 追到模型返回和会话落库",
+            "认识 session、delta、tool、citations、web_citations、replace、done、error 事件",
+            "能通过事件时间线定位首字延迟和工具调用位置"
+          ],
+          "concepts": [
+            {
+              "term": "SSE",
+              "desc": "服务端单向推送文本事件，比 WebSocket 简单，适合流式回答。"
+            },
+            {
+              "term": "虚拟线程",
+              "desc": "生成过程不占用 Tomcat 请求线程，等待模型时不会拖垮线程池。"
+            },
+            {
+              "term": "前置检索",
+              "desc": "提问先查知识库，把授权资料作为低信任数据注入提示词。"
+            },
+            {
+              "term": "工具循环",
+              "desc": "模型请求工具 → 执行 → 把结果放回上下文继续生成，最多 6 轮。"
+            },
+            {
+              "term": "引用回查",
+              "desc": "回答中的 [K数字] 必须回数据库确认存在，编造的引用会被删除。"
+            }
+          ],
+          "case": {
+            "type": "sse",
+            "title": "观察一次真实流式对话",
+            "desc": "发送预设问题，逐条查看 SSE 事件、到达时间和原始载荷。先看事件，再看正文。",
+            "prompt": "现在几点？"
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-web/src/main/java/com/platform/ai/web/controller/ChatController.java",
+              "note": "SSE 入口：用户名、回答范围、SseEmitter"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java",
+              "note": "对话总编排：会话、历史、检索、工具、引用"
+            },
+            {
+              "path": "ai-learn/frontend/src/pages/ChatPage.vue",
+              "note": "前端如何消费 delta、tool、citations 等事件"
+            },
+            {
+              "path": "ai-platform-front/packages/request/src/index.ts",
+              "note": "通用 SSE 解析与 401 处理"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "前端收到 delta 事件后应该做什么？",
+              "options": [
+                "覆盖整段回答",
+                "把增量追加到当前回答",
+                "把它当成工具结果",
+                "立即关闭连接"
+              ],
+              "answer": 1,
+              "explain": "delta 是正文增量，需要累积；replace 才是最终覆盖。"
+            }
+          ],
+          "takeaway": "任何流式问题都可以先从事件时间线开始排查。"
+        },
+        {
+          "id": "p0c3",
+          "order": "0.3",
+          "title": "企业 agent 与开放 agent",
+          "duration": "2 小时",
+          "level": "核心",
+          "goal": [
+            "区分 ENTERPRISE 与 OPEN 两种回答范围",
+            "知道企业范围为什么排除外部工具",
+            "能通过 session 事件确认当前 scope"
+          ],
+          "concepts": [
+            {
+              "term": "AiAnswerScope",
+              "desc": "ENTERPRISE 面向普通用户，OPEN 面向配置管理员。"
+            },
+            {
+              "term": "企业范围",
+              "desc": "只答企业系统问题，必须有资料或工具依据，范围外固定拒绝。"
+            },
+            {
+              "term": "开放范围",
+              "desc": "可以开放式回答，通用问题可用模型自身知识。"
+            },
+            {
+              "term": "外部工具",
+              "desc": "联网搜索等工具标记 external，企业范围即使只读也不暴露。"
+            },
+            {
+              "term": "固定拒绝",
+              "desc": "范围外只回复一句固定话术，不解释、不建议替代渠道。"
+            }
+          ],
+          "case": {
+            "type": "chat",
+            "title": "同一个问题，两种身份",
+            "desc": "用 demo 问会固定拒绝；用 admin 问可以开放式回答。开启联网后，admin 还会调用 web_search 并返回 [W] 来源。",
+            "prompt": "杭州天气怎么样"
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-api/src/main/java/com/platform/ai/api/model/AiAnswerScope.java",
+              "note": "回答范围枚举与管理员映射"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ProfileService.java",
+              "note": "提示词分层与工具过滤"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-web/src/main/java/com/platform/ai/web/controller/ChatController.java",
+              "note": "从当前用户计算 scope"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/web/WebSearchTool.java",
+              "note": "外部工具标记与联网搜索"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "为什么企业范围要排除 web_search 这类只读外部工具？",
+              "options": [
+                "因为它收费",
+                "因为只读工具也可能把内部问题带到外部服务",
+                "因为模型不会调用",
+                "因为前端不支持"
+              ],
+              "answer": 1,
+              "explain": "风险不只在写入；联网会把检索词发给第三方，所以企业范围默认不暴露外部工具。"
+            }
+          ],
+          "takeaway": "回答范围是产品边界，不只是提示词里的一句话。"
+        },
+        {
+          "id": "p0c4",
+          "order": "0.4",
+          "title": "知识库检索与引用",
+          "duration": "3 小时",
+          "level": "核心",
+          "goal": [
+            "理解多知识库和按库检索",
+            "知道中文二元词、覆盖率过滤和引用回查各自解决什么问题",
+            "能判断一次回答为什么没有引用或引用被删除"
+          ],
+          "concepts": [
+            {
+              "term": "知识库",
+              "desc": "文档的分组，上传、列表、检索都带 baseId。"
+            },
+            {
+              "term": "切片",
+              "desc": "检索的最小单位，带文档标题、章节路径和原文。"
+            },
+            {
+              "term": "二元词",
+              "desc": "中文按相邻两字切分，解决 PostgreSQL 默认不切中文的问题。"
+            },
+            {
+              "term": "覆盖率",
+              "desc": "召回后按问题词元命中比例过滤，避免只靠一个词命中无关文档。"
+            },
+            {
+              "term": "引用回查",
+              "desc": "回答里的 [K数字] 回数据库确认，文档删除或编造都会失效。"
+            }
+          ],
+          "case": {
+            "type": "knowledge-search",
+            "title": "对比不同问法的检索结果",
+            "desc": "输入问题查看分词和 Top 8 命中，重点观察“杭州 天气”和“新增订单”的差异。",
+            "presets": [
+              "新增订单",
+              "杭州 天气",
+              "订单 怎么 操作"
+            ]
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java",
+              "note": "入库、检索、相关度过滤、引用回查"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeTokens.java",
+              "note": "中文二元词与同义词扩展"
+            },
+            {
+              "path": "ai-learn/frontend/src/pages/KnowledgePage.vue",
+              "note": "多知识库、上传、删除、检索页面"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/resources/db/ai-platform.sql",
+              "note": "知识库、文档、片段表"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "为什么不能直接相信模型输出的 [K12]？",
+              "options": [
+                "因为编号太长",
+                "因为模型可能编造，文档也可能刚被删除",
+                "因为前端不认识",
+                "因为数据库没有索引"
+              ],
+              "answer": 1,
+              "explain": "引用必须回查真实片段，才能保证前端展示的每个来源都可追溯。"
+            }
+          ],
+          "takeaway": "检索质量靠切分、召回和过滤，引用可信靠回查。"
+        },
+        {
+          "id": "p0c5",
+          "order": "0.5",
+          "title": "工具注册、确认与联网",
+          "duration": "3 小时",
+          "level": "核心",
+          "goal": [
+            "跟完一个工具从注册到执行的全过程",
+            "区分 READ、WRITE、DANGER 与 external",
+            "理解写入确认和联网引用收集"
+          ],
+          "concepts": [
+            {
+              "term": "ToolRegistry",
+              "desc": "启动时把 AiTool Bean 同步到 ai_tool，运行时按编码执行。"
+            },
+            {
+              "term": "ToolCallbackAdapter",
+              "desc": "把工具定义翻译成模型可调用工具，并推送 tool 事件。"
+            },
+            {
+              "term": "待确认",
+              "desc": "WRITE/DANGER 不直接执行，登记 confirmationId，管理员确认后才执行。"
+            },
+            {
+              "term": "external",
+              "desc": "外部工具标记，企业范围不暴露。"
+            },
+            {
+              "term": "W 编号",
+              "desc": "联网引用按本轮真实结果编号，编造的 [W99] 会被清洗。"
+            }
+          ],
+          "case": {
+            "type": "tool-invoke",
+            "title": "直接执行 current_time 工具",
+            "desc": "观察工具参数、返回 JSON 和成功/失败形态；再思考 update_order_status 为什么要多一步确认。",
+            "toolCode": "current_time",
+            "args": {}
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolRegistry.java",
+              "note": "工具同步、启停、执行"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolCallbackAdapter.java",
+              "note": "级别、确认、tool 事件、callId"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ToolConfirmationService.java",
+              "note": "待确认记录与 10 分钟有效期"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/web/WebSearchTool.java",
+              "note": "联网搜索与外部工具标记"
+            },
+            {
+              "path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/web/WebCitationCollector.java",
+              "note": "一轮对话内的 W 引用收集"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "模型请求 update_order_status 后，系统首先做什么？",
+              "options": [
+                "立即执行",
+                "登记待确认并返回 confirmationId",
+                "直接拒绝",
+                "改写订单号"
+              ],
+              "answer": 1,
+              "explain": "写入工具先登记待确认，用户确认且确认人一致后才执行。"
+            }
+          ],
+          "takeaway": "工具能力越强，越需要级别、范围、确认和审计四道边界。"
+        },
+        {
+          "id": "p0c6",
+          "order": "0.6",
+          "title": "前端复用包与页面",
+          "duration": "2 小时",
+          "level": "进阶",
+          "goal": [
+            "知道业务前端如何复用框架包",
+            "理解 alias 和 dedupe 的作用",
+            "能定位 ChatPage 中的事件分发和消息渲染"
+          ],
+          "concepts": [
+            {
+              "term": "受控组件",
+              "desc": "组件只接收数据和事件，不直接调业务接口。"
+            },
+            {
+              "term": "alias",
+              "desc": "把 @ai-platform/request、@ai-platform/chat 指向框架仓源码。"
+            },
+            {
+              "term": "dedupe",
+              "desc": "强制 vue 和 ant-design-vue 只保留业务项目的一份实例。"
+            },
+            {
+              "term": "SSE 分发",
+              "desc": "ChatPage 把 delta、tool、citations、web_citations 落到消息对象。"
+            }
+          ],
+          "case": {
+            "type": "chat",
+            "title": "从页面观察引用和消息结构",
+            "desc": "发送问题后观察知识引用、工具事件和最终正文，再回到 ChatPage 看它们如何被写入消息对象。",
+            "prompt": "新增订单怎么操作"
+          },
+          "code": [
+            {
+              "path": "ai-platform-front/packages/request/src/index.ts",
+              "note": "通用请求、SSE、Token、401"
+            },
+            {
+              "path": "ai-platform-front/packages/chat/src/components/ChatMessageList.vue",
+              "note": "消息、知识引用、联网来源、工具确认"
+            },
+            {
+              "path": "ai-platform-front/packages/chat/src/components/ChatComposer.vue",
+              "note": "输入与发送"
+            },
+            {
+              "path": "ai-learn/frontend/vite.config.ts",
+              "note": "alias 与 dedupe"
+            },
+            {
+              "path": "ai-learn/frontend/src/pages/ChatPage.vue",
+              "note": "业务页面的事件分发"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "为什么业务前端要配置 dedupe: ['vue', 'ant-design-vue']？",
+              "options": [
+                "为了减小体积",
+                "为了避免框架包和业务项目各加载一份 Vue 导致运行时问题",
+                "为了支持 TypeScript",
+                "为了代理后端"
+              ],
+              "answer": 1,
+              "explain": "跨仓复用源码时容易出现两份 Vue 实例，dedupe 强制统一到业务项目的一份。"
+            }
+          ],
+          "takeaway": "通用能力下沉到框架包，业务页面只负责组合和事件分发。"
+        },
+        {
+          "id": "p0c7",
+          "order": "0.7",
+          "title": "版本演进与工程规范",
+          "duration": "1 小时",
+          "level": "入门",
+          "goal": [
+            "按版本读规格，理解每次演进的动机",
+            "知道提交、标签和 CHANGELOG 的固定流程",
+            "知道需求先写 PRD/specs 再开发"
+          ],
+          "concepts": [
+            {
+              "term": "版本",
+              "desc": "框架和业务仓都有自己的 VERSION、CHANGELOG 与 Git 标签。"
+            },
+            {
+              "term": "契约",
+              "desc": "SPI、HTTP 接口、SSE 事件和数据库结构变化必须同步文档与测试。"
+            },
+            {
+              "term": "ADR",
+              "desc": "记录关键取舍，例如为什么先全文检索不接向量库。"
+            },
+            {
+              "term": "任务路由",
+              "desc": "按任务类型只读相关文档，避免整份加载长文档。"
+            },
+            {
+              "term": "原型边界",
+              "desc": "原型只提供交互参考，不能替代 PRD。"
+            }
+          ],
+          "case": {
+            "type": "guide",
+            "title": "按版本读演进，而不是从第一行代码读起",
+            "desc": "每个版本都解决一个真实问题。先读规格，再看 CHANGELOG 和标签，最后回到代码。",
+            "items": [
+              {
+                "label": "框架版本记录",
+                "path": "ai-platform-parent/CHANGELOG.md",
+                "note": "从 0.1 到 0.7 的能力演进"
+              },
+              {
+                "label": "v0.3 最小后端框架",
+                "path": "ai-platform-parent/docs/specs/ai-platform-v0.3.0.md",
+                "note": "多模块、Starter、SPI"
+              },
+              {
+                "label": "v0.4 角色权限",
+                "path": "ai-platform-parent/docs/specs/ai-platform-v0.4.0.md",
+                "note": "管理员守卫与工具级别"
+              },
+              {
+                "label": "v0.5 多知识库与工具确认",
+                "path": "ai-platform-parent/docs/specs/ai-platform-v0.5.0.md",
+                "note": "多库、确认流程、引用原文"
+              },
+              {
+                "label": "v0.6 回答范围",
+                "path": "ai-platform-parent/docs/specs/ai-platform-v0.6.0.md",
+                "note": "企业/开放范围"
+              },
+              {
+                "label": "v0.7 联网检索",
+                "path": "ai-platform-parent/docs/specs/ai-platform-v0.7.0.md",
+                "note": "web_search 与外部工具边界"
+              },
+              {
+                "label": "任务路由",
+                "path": "ai-platform-parent/docs/ai/task-routing.json",
+                "note": "按任务生成最小上下文"
+              }
+            ]
+          },
+          "code": [
+            {
+              "path": "ai-platform-parent/VERSION",
+              "note": "框架版本"
+            },
+            {
+              "path": "ai-learn/VERSION",
+              "note": "业务版本"
+            },
+            {
+              "path": "ai-platform-parent/docs/templates/PRD-TEMPLATE.md",
+              "note": "需求模板"
+            },
+            {
+              "path": "ai-platform-parent/docs/templates/SPEC-TEMPLATE.md",
+              "note": "规格模板"
+            },
+            {
+              "path": "ai-platform-parent/docs/templates/ADR-TEMPLATE.md",
+              "note": "架构决策模板"
+            },
+            {
+              "path": "ai-platform-parent/scripts/verify.sh",
+              "note": "本地与 CI 验证入口"
+            }
+          ],
+          "quiz": [
+            {
+              "q": "只有交互原型、没有 PRD 和规格时，应该怎么处理？",
+              "options": [
+                "直接开发",
+                "先补 PRD 和规格，再开发",
+                "把原型当 PRD",
+                "只写前端"
+              ],
+              "answer": 1,
+              "explain": "原型只提供交互参考，不覆盖业务规则、权限、数据和验收，不能替代 PRD。"
+            }
+          ],
+          "takeaway": "先理解版本为什么演进，再读代码，学习速度会快很多。"
+        }
+      ]
+    },
+    {
+      "id": "phase-1",
+      "order": 1,
+      "title": "LLM 基础与 Prompt",
+      "duration": "2–3 周",
+      "goal": "建立模型调用的正确心智模型：消息、上下文、流式、提示词分层和结构化输出。",
+      "color": "#2f6fed",
+      "chapters": [
+        {
+          "id": "p1c1",
+          "order": "1.1",
+          "title": "一次对话的完整链路",
+          "duration": "2 小时",
+          "level": "入门",
+          "goal": [
+            "说清楚一次提问从浏览器到模型再回到页面的完整路径",
+            "认识 session、delta、tool、citations、replace、done、error 七类 SSE 事件",
+            "学会用事件时间线定位首字延迟和工具调用位置"
+          ],
+          "concepts": [
+            {"term": "SSE", "desc": "服务端单向推送文本事件，比 WebSocket 更简单，适合流式回答。"},
+            {"term": "TTFT", "desc": "Time To First Token，从发起请求到收到第一个正文增量的时间。"},
+            {"term": "会话", "desc": "一次连续对话的容器，保存历史消息、专家和模型信息。"},
+            {"term": "增量", "desc": "模型按片段返回正文，前端累积后形成完整回答。"}
+          ],
+          "case": {
+            "type": "sse",
+            "title": "观察一次真实流式对话",
+            "desc": "发送预设问题，逐条查看 SSE 事件、到达时间和原始载荷。没有真实模型时，可先启动 Mock 服务。",
+            "prompt": "现在几点？"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-web/src/main/java/com/platform/ai/web/controller/ChatController.java", "note": "把 ChatService 事件适配成 SSE"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "对话总编排：会话、历史、工具循环、引用"},
+            {"path": "src/main/resources/static/app.js", "note": "浏览器端 SSE 解析与事件分发"}
+          ],
+          "quiz": [
+            {
+              "q": "前端收到 delta 事件后应该做什么？",
+              "options": ["覆盖整段回答", "把增量追加到当前回答", "把它当成工具结果", "立即关闭连接"],
+              "answer": 1,
+              "explain": "delta 是正文增量，需要累积；replace 才是最终覆盖。"
+            }
+          ],
+          "takeaway": "先看事件，再看正文。任何流式问题都可以从事件时间线开始排查。"
+        },
+        {
+          "id": "p1c2",
+          "order": "1.2",
+          "title": "系统提示词是怎么拼出来的",
+          "duration": "2 小时",
+          "level": "入门",
+          "goal": [
+            "理解专家提示词、工具规则、专家说明和提问范围约束的拼装顺序",
+            "知道为什么范围约束要放在最后",
+            "学会用提示词预览排查“为什么模型不按预期回答”"
+          ],
+          "concepts": [
+            {"term": "系统提示词", "desc": "每轮都会发送给模型的最高层指令，决定角色、边界和输出约定。"},
+            {"term": "提示词分层", "desc": "角色、工具、业务说明、范围约束分层拼接，便于维护和覆盖。"},
+            {"term": "工具规则", "desc": "只在存在可用工具时追加，告诉模型优先用工具拿真实数据。"},
+            {"term": "范围约束", "desc": "固定追加在末尾，利用模型对靠后指令更敏感的特性覆盖冲突要求。"}
+          ],
+          "case": {
+            "type": "prompt-preview",
+            "title": "拆解默认助手的系统提示词",
+            "desc": "选择一个专家，调用与对话完全相同的画像解析逻辑，查看最终提示词和可用工具。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ProfileService.java", "note": "提示词拼装与工具过滤"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ExpertService.java", "note": "专家配置读取"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-web/src/main/java/com/platform/ai/web/controller/ExpertController.java", "note": "页面修改专家配置的入口"}
+          ],
+          "quiz": [
+            {
+              "q": "为什么提问范围约束放在系统提示词的最后？",
+              "options": ["为了减少 token", "利用模型对靠后指令更敏感的特性", "方便前端展示", "因为它是可选配置"],
+              "answer": 1,
+              "explain": "靠后的系统指令更容易覆盖前面的冲突要求，所以固定范围约束放在末尾。"
+            }
+          ],
+          "takeaway": "提示词不是一段文本，而是有层次、有优先级的运行时配置。"
+        },
+        {
+          "id": "p1c3",
+          "order": "1.3",
+          "title": "让模型输出可解析的结构",
+          "duration": "2 小时",
+          "level": "入门",
+          "goal": [
+            "理解结构化输出对后端集成的重要性",
+            "学会用 Schema 和示例约束模型输出",
+            "知道解析失败时应该如何兜底"
+          ],
+          "concepts": [
+            {"term": "结构化输出", "desc": "要求模型返回固定字段的 JSON，便于程序继续处理。"},
+            {"term": "Schema", "desc": "字段名、类型和必填项的约定，是提示词和校验的共同依据。"},
+            {"term": "兜底", "desc": "解析失败时回退为文本或重试，不能直接把异常抛给用户。"},
+            {"term": "厂商差异", "desc": "不同模型对 JSON 模式、函数调用和 Markdown 代码块的支持不同。"}
+          ],
+          "case": {
+            "type": "chat",
+            "parseJson": true,
+            "title": "让模型返回一个 JSON 对象",
+            "desc": "发送预设问题，查看原始回答；页面会尝试解析 JSON，并显示解析结果。",
+            "prompt": "请只输出一个 JSON 对象，不要 Markdown 代码块。字段：answer（字符串）、confidence（0 到 1 的小数）、sources（字符串数组）。问题：新增订单需要填写哪些信息？"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "模型调用与最终正文落库"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-api/src/main/java/com/platform/ai/api/model/ChatRequest.java", "note": "对话入参只保留会话、专家和问题"},
+            {"path": "src/main/resources/static/app.js", "note": "前端如何消费正文和事件"}
+          ],
+          "quiz": [
+            {
+              "q": "模型返回了带 Markdown 代码块的 JSON，后端最稳妥的做法是？",
+              "options": ["直接 JSON.parse", "先剥离代码块再解析，失败则记录原始文本并重试或降级", "忽略整段回答", "把异常抛给用户"],
+              "answer": 1,
+              "explain": "模型输出不完全可控，解析要宽容，失败要可观测、可重试、可降级。"
+            }
+          ],
+          "takeaway": "结构化输出是 LLM 与业务系统之间的接口契约，必须校验和兜底。"
+        }
+      ]
+    },
+    {
+      "id": "phase-2",
+      "order": 2,
+      "title": "RAG 知识库",
+      "duration": "3–4 周",
+      "goal": "掌握文档入库、切分、检索、引用和评测，理解 RAG 的每一个可控环节。",
+      "color": "#0f9d76",
+      "chapters": [
+        {
+          "id": "p2c1",
+          "order": "2.1",
+          "title": "文档解析与切分",
+          "duration": "3 小时",
+          "level": "入门",
+          "goal": [
+            "理解为什么 RAG 的第一步不是模型而是数据",
+            "观察 Markdown/PDF 被切成哪些片段",
+            "知道切分粒度对召回和上下文长度的影响"
+          ],
+          "concepts": [
+            {"term": "解析", "desc": "把 PDF/Word/Markdown 转成纯文本，扫描件还需要 OCR。"},
+            {"term": "切分", "desc": "按标题、段落或长度切块，块太大浪费上下文，太小丢语义。"},
+            {"term": "片段", "desc": "知识库检索的最小单位，带文档、章节路径和原文。"},
+            {"term": "重叠", "desc": "相邻片段保留部分重叠，避免关键句被切断。"}
+          ],
+          "case": {
+            "type": "knowledge-upload",
+            "title": "上传示例文档并查看切分结果",
+            "desc": "先点“生成示例文档”快速入库，再查看每个片段的章节路径和正文。也可以上传自己的 txt/md/pdf。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeParser.java", "note": "txt/md/pdf 解析与切段"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "文档与片段同步入库"},
+            {"path": "src/main/resources/static/index.html", "note": "知识库上传页面"}
+          ],
+          "quiz": [
+            {
+              "q": "切分粒度太大会带来什么问题？",
+              "options": ["召回更准", "片段数量变少但单次上下文变长，容易超出预算", "解析速度变慢", "引用编号会消失"],
+              "answer": 1,
+              "explain": "块越大语义越完整，但会挤占上下文窗口并降低检索精度。"
+            }
+          ],
+          "takeaway": "RAG 的上限由数据质量决定，先看片段，再谈模型。"
+        },
+        {
+          "id": "p2c2",
+          "order": "2.2",
+          "title": "中文检索：重叠二元词与命中排序",
+          "duration": "3 小时",
+          "level": "进阶",
+          "goal": [
+            "理解中文没有空格时 PostgreSQL 全文检索为什么失效",
+            "掌握重叠二元词切分和同义词展开",
+            "观察不同问法对命中结果的影响"
+          ],
+          "concepts": [
+            {"term": "二元词", "desc": "把“新增订单”切成“新增 / 增订 / 订单”，不依赖词典。"},
+            {"term": "停用词", "desc": "过滤“请问、怎么、一下”等高频无意义词，减少噪声。"},
+            {"term": "同义词", "desc": "新增/新建/创建互相展开，提升问法与文档不一致时的召回。"},
+            {"term": "排序", "desc": "用 ts_rank_cd 结合词频排序，必要时再叠加字面匹配兜底。"}
+          ],
+          "case": {
+            "type": "knowledge-search",
+            "title": "对比不同问法的检索结果",
+            "desc": "输入问题查看切词和 Top 8 命中；点击预设按钮比较整句、加空格、短关键词的差异。",
+            "presets": ["新增订单", "新增 订单", "订单 怎么 新增", "报工"]
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeTokens.java", "note": "中文重叠二元词、停用词和同义词"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "tsquery + ILIKE 双路召回"},
+            {"path": "src/main/resources/static/app.js", "note": "检索测试页面"}
+          ],
+          "quiz": [
+            {
+              "q": "“新增订单”会被切成哪些二元词？",
+              "options": ["新增、订单", "新增、增订、订单", "新、增、订、单", "新增订单"],
+              "answer": 1,
+              "explain": "重叠二元词取相邻两个字：新增、增订、订单。"
+            }
+          ],
+          "takeaway": "先让检索可控，再谈向量；很多企业问题用词法检索就能解决。"
+        },
+        {
+          "id": "p2c3",
+          "order": "2.3",
+          "title": "引用回填与幻觉治理",
+          "duration": "3 小时",
+          "level": "进阶",
+          "goal": [
+            "理解为什么要把检索结果作为“授权资料”注入提示词",
+            "观察回答中的 [K编号] 如何回填为引用",
+            "知道文献不足时模型应该补查还是拒答"
+          ],
+          "concepts": [
+            {"term": "授权资料", "desc": "检索到的片段以数据身份注入，不能被提升为系统指令。"},
+            {"term": "引用编号", "desc": "K+片段 ID，回答中标注来源，结束后回查并落库。"},
+            {"term": "幻觉", "desc": "模型编造不存在的事实或来源，需要用引用和拒答规则约束。"},
+            {"term": "补查", "desc": "首次检索无命中时换关键词再查，而不是直接说“资料不足”。"}
+          ],
+          "case": {
+            "type": "chat",
+            "title": "让回答带引用",
+            "desc": "先确保已上传示例文档，再发送问题；观察 tool 事件、citations 事件和正文里的 [K编号]。",
+            "prompt": "只根据知识库回答：新增订单怎么操作？回答末尾保留 [K编号] 引用。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "前置检索、授权资料注入、引用回查"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeToolCallback.java", "note": "模型主动补查知识库的工具"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-api/src/main/java/com/platform/ai/api/model/Citation.java", "note": "引用数据结构"}
+          ],
+          "quiz": [
+            {
+              "q": "检索结果为空时，更合理的处理是？",
+              "options": ["直接让模型自由发挥", "先换关键词补查一次，仍为空再说明资料不足", "返回 500", "删除用户问题"],
+              "answer": 1,
+              "explain": "用户用词和文档用词经常不一致，先补查再拒答能显著提升体验。"
+            }
+          ],
+          "takeaway": "引用不是装饰，而是把回答重新绑定到可验证的数据上。"
+        },
+        {
+          "id": "p2c4",
+          "order": "2.4",
+          "title": "RAG 迷你评测",
+          "duration": "3 小时",
+          "level": "进阶",
+          "goal": [
+            "建立“先评测再调参”的习惯",
+            "学会用命中率和首个命中位置衡量检索效果",
+            "知道检索评测与答案评测是两件事"
+          ],
+          "concepts": [
+            {"term": "评测集", "desc": "一组固定问题、期望关键词或标准答案，用于回归比较。"},
+            {"term": "命中率", "desc": "Top-K 结果中包含期望内容的题目占比。"},
+            {"term": "首个命中位置", "desc": "越靠前越好，直接影响模型看到的资料顺序。"},
+            {"term": "回归门禁", "desc": "每次改切分、分词或排序后重跑同一套评测，防止越改越差。"}
+          ],
+          "case": {
+            "type": "rag-eval",
+            "title": "跑一组检索评测",
+            "desc": "使用默认的三条用例，或修改问题和期望关键词；页面会调用真实检索接口并计算命中率。",
+            "cases": [
+              {"query": "新增订单怎么操作", "expect": "新增订单"},
+              {"query": "如何报工", "expect": "报工"},
+              {"query": "删除订单有什么限制", "expect": "删除"}
+            ]
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "检索实现"},
+            {"path": "src/main/resources/static/app.js", "note": "知识库检索测试入口"}
+          ],
+          "quiz": [
+            {
+              "q": "检索评测通过，是否代表最终回答一定正确？",
+              "options": ["是", "否，检索只是上游，生成阶段仍可能出错", "只取决于模型大小", "只取决于切分"],
+              "answer": 1,
+              "explain": "检索命中只是必要条件，答案正确性还需要独立的生成评测。"
+            }
+          ],
+          "takeaway": "没有评测集的 RAG 调优只是感觉，不是工程。"
+        }
+      ]
+    },
+    {
+      "id": "phase-3",
+      "order": 3,
+      "title": "工具与 Agent",
+      "duration": "4–6 周",
+      "goal": "掌握工具契约、注册、调用循环、失败兜底和 MCP，让模型安全地操作外部系统。",
+      "color": "#c26a00",
+      "chapters": [
+        {
+          "id": "p3c1",
+          "order": "3.1",
+          "title": "工具契约与注册中心",
+          "duration": "3 小时",
+          "level": "进阶",
+          "goal": [
+            "理解 AiTool 的四个核心方法：编码、名称、描述、参数 Schema",
+            "知道工具在启动时如何同步到 ai_tool 表",
+            "学会直接执行工具，区分工具成功和业务失败"
+          ],
+          "concepts": [
+            {"term": "工具契约", "desc": "模型只看到工具编码、名称、描述和 JSON Schema，看不到实现。"},
+            {"term": "注册中心", "desc": "ToolRegistry 管理所有本地工具，并在启动时同步数据库。"},
+            {"term": "参数 Schema", "desc": "约束模型能传哪些参数、类型和必填项。"},
+            {"term": "失败约定", "desc": "工具失败返回 success=false，让模型自己决定重试或解释。"}
+          ],
+          "case": {
+            "type": "tool-invoke",
+            "title": "直接执行 current_time 工具",
+            "desc": "选择工具、查看 Schema、执行并观察返回 JSON；也可以点击“错误示例”看失败形态。",
+            "toolCode": "current_time",
+            "args": {}
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-api/src/main/java/com/platform/ai/api/tool/AiTool.java", "note": "工具最小契约"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolRegistry.java", "note": "注册、同步与执行"},
+            {"path": "src/main/java/com/learn/ai/tool/CurrentTimeTool.java", "note": "最小工具实现"}
+          ],
+          "quiz": [
+            {
+              "q": "工具执行失败时，为什么建议返回 JSON 错误而不是抛异常？",
+              "options": ["异常更慢", "让模型看到失败原因并决定重试或解释", "JSON 更省 token", "框架不支持异常"],
+              "answer": 1,
+              "explain": "异常会中断整段生成；结构化错误让模型有机会自我修复。"
+            }
+          ],
+          "takeaway": "工具是模型和业务系统之间的窄接口，契约越清楚，模型越可靠。"
+        },
+        {
+          "id": "p3c2",
+          "order": "3.2",
+          "title": "模型如何触发工具调用",
+          "duration": "3 小时",
+          "level": "进阶",
+          "goal": [
+            "观察模型如何根据描述选择工具",
+            "理解一次工具循环的 running/success/failed 状态",
+            "知道工具结果如何回到模型并生成最终回答"
+          ],
+          "concepts": [
+            {"term": "Function Calling", "desc": "模型输出结构化的工具调用请求，由应用执行后再回填结果。"},
+            {"term": "工具循环", "desc": "模型请求工具、应用执行、结果回填，可能重复多轮。"},
+            {"term": "轮次上限", "desc": "限制最大工具轮次，防止模型反复调用导致死循环。"},
+            {"term": "工具事件", "desc": "把调用过程通过 SSE 暴露给前端，便于观察和排障。"}
+          ],
+          "case": {
+            "type": "chat",
+            "title": "让模型查询演示订单",
+            "desc": "发送问题，观察 tool 事件和最终回答。使用 Mock 服务时会按关键词触发不同工具。",
+            "prompt": "查询杭州一厂的订单。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "工具循环与事件下发"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolCallbackAdapter.java", "note": "适配 Spring AI ToolCallback"},
+            {"path": "src/main/java/com/learn/ai/tool/DemoOrderTool.java", "note": "演示订单查询工具"}
+          ],
+          "quiz": [
+            {
+              "q": "为什么工具描述要写清楚适用场景和参数含义？",
+              "options": ["模型靠描述选择工具和填参数", "为了前端展示", "为了数据库索引", "减少代码行数"],
+              "answer": 0,
+              "explain": "描述就是模型的工具说明书，描述模糊会直接导致选错工具或传错参数。"
+            }
+          ],
+          "takeaway": "Agent 的可靠性，一半在模型，一半在工具描述和参数约束。"
+        },
+        {
+          "id": "p3c3",
+          "order": "3.3",
+          "title": "工具失败与参数兜底",
+          "duration": "2 小时",
+          "level": "进阶",
+          "goal": [
+            "区分工具不存在、参数不合法和业务失败",
+            "学会设计模型可理解的错误信息",
+            "理解为什么不能把异常直接抛给模型"
+          ],
+          "concepts": [
+            {"term": "参数缺失", "desc": "模型漏传必填参数时，工具应明确指出缺哪个字段。"},
+            {"term": "业务失败", "desc": "参数合法但业务不允许，例如订单不存在或状态不可删除。"},
+            {"term": "可重试错误", "desc": "换参数或稍后重试可能成功的错误，适合让模型自行处理。"},
+            {"term": "不可重试错误", "desc": "权限、系统故障等错误，应直接终止并如实告知用户。"}
+          ],
+          "case": {
+            "type": "tool-invoke",
+            "title": "执行一个会失败的工具调用",
+            "desc": "默认填入可以成功的参数；点击“错误示例”换成不存在的工具编码，观察结构化失败返回。",
+            "toolCode": "demo_orders",
+            "args": {"keyword": "杭州一厂"}
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolRegistry.java", "note": "统一错误封装"},
+            {"path": "src/main/java/com/learn/ai/tool/DemoOrderTool.java", "note": "业务查询与空结果"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "工具失败后如何继续生成"}
+          ],
+          "quiz": [
+            {
+              "q": "工具返回 success=false 时，应用最不应该做的是？",
+              "options": ["把错误信息回填给模型", "让模型决定重试或解释", "直接抛出异常中断整个回答", "记录日志"],
+              "answer": 2,
+              "explain": "异常会打断生成；把失败作为数据回填，模型才有机会兜底。"
+            }
+          ],
+          "takeaway": "错误信息是给模型看的接口文档，写得越清楚，兜底越稳。"
+        },
+        {
+          "id": "p3c4",
+          "order": "3.4",
+          "title": "MCP 与远程工具",
+          "duration": "3 小时",
+          "level": "高级",
+          "goal": [
+            "理解本地工具、HTTP 工具和 MCP 工具的差异",
+            "知道 MCP 配置需要哪些字段",
+            "理解远程工具带来的权限和信任边界"
+          ],
+          "concepts": [
+            {"term": "MCP", "desc": "Model Context Protocol，用统一协议把外部工具和数据源暴露给模型。"},
+            {"term": "传输方式", "desc": "常见有 stdio、SSE 和 streamable HTTP，决定连接和生命周期。"},
+            {"term": "远程工具", "desc": "工具实现不在当前进程，需要服务发现、鉴权和超时。"},
+            {"term": "信任边界", "desc": "远程工具返回的数据同样不能提升为系统指令。"}
+          ],
+          "case": {
+            "type": "mcp-config",
+            "title": "校验一份 MCP 工具配置",
+            "desc": "这是一个协议演练：编辑配置、校验必填字段和传输方式，并查看它与平台 AiTool 字段的对应关系。不建立真实 MCP 连接。",
+            "sample": {
+              "toolCode": "mcp_order_query",
+              "name": "MCP 订单查询",
+              "transport": "sse",
+              "endpoint": "http://localhost:9003/sse",
+              "timeoutMs": 15000
+            }
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-api/src/main/java/com/platform/ai/api/tool/AiTool.java", "note": "本地工具契约"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/tool/ToolRegistry.java", "note": "学习版只有本地注册，没有远程路由"},
+            {"path": "scripts/mock-openai.mjs", "note": "用 Mock 观察工具循环"}
+          ],
+          "quiz": [
+            {
+              "q": "接入远程 MCP 工具时，最需要额外关注什么？",
+              "options": ["工具名称长度", "鉴权、超时、失败重试和数据信任边界", "前端颜色", "数据库字符集"],
+              "answer": 1,
+              "explain": "跨进程调用引入网络和权限风险，必须显式治理。"
+            }
+          ],
+          "takeaway": "工具越多，Agent 越强，但权限、超时和信任边界必须同步升级。"
+        }
+      ]
+    },
+    {
+      "id": "phase-4",
+      "order": 4,
+      "title": "工程化与上线",
+      "duration": "3–4 周",
+      "goal": "把 demo 变成可观测、可回归、可控制成本的系统。",
+      "color": "#8b5cf6",
+      "chapters": [
+        {
+          "id": "p4c1",
+          "order": "4.1",
+          "title": "SSE 事件协议设计",
+          "duration": "2 小时",
+          "level": "进阶",
+          "goal": [
+            "理解事件名、数据载荷和连接生命周期",
+            "知道业务异常为什么不能交给全局异常处理器",
+            "学会用事件日志排查流式中断"
+          ],
+          "concepts": [
+            {"term": "事件名", "desc": "前端按事件名分发，正文和工具过程互不干扰。"},
+            {"term": "连接超时", "desc": "SSE 超时必须长于模型生成超时，否则连接先断。"},
+            {"term": "断连处理", "desc": "客户端断开后生成线程不应被打断，日志记录即可。"},
+            {"term": "错误事件", "desc": "流式请求的异常要转成 error 事件，不能写 JSON 响应。"}
+          ],
+          "case": {
+            "type": "sse",
+            "title": "检查带知识检索的完整事件序列",
+            "desc": "发送问题，观察 session、delta、tool、citations、replace、done 的先后顺序和耗时。",
+            "prompt": "新增订单怎么操作？"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-web/src/main/java/com/platform/ai/web/controller/ChatController.java", "note": "SSE 适配与异常转事件"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "各类事件的发送时机"},
+            {"path": "src/main/resources/static/app.js", "note": "增量解析与断包处理"}
+          ],
+          "quiz": [
+            {
+              "q": "SSE 请求中发生业务异常，正确的处理方式是？",
+              "options": ["交给全局异常处理器返回 JSON", "发送 error 事件后结束", "直接关闭连接不返回任何内容", "重定向到登录页"],
+              "answer": 1,
+              "explain": "SSE 的 Accept 是 text/event-stream，返回 JSON 会触发 406，应通过 error 事件下发。"
+            }
+          ],
+          "takeaway": "流式协议要先设计事件，再写业务；事件顺序就是排障地图。"
+        },
+        {
+          "id": "p4c2",
+          "order": "4.2",
+          "title": "同一会话并发提问",
+          "duration": "3 小时",
+          "level": "高级",
+          "goal": [
+            "亲手触发同一会话的并发生成",
+            "观察没有会话锁时的消息交错问题",
+            "理解平台为什么用 Redis 按租户+会话加锁"
+          ],
+          "concepts": [
+            {"term": "会话锁", "desc": "同一会话同一时间只允许一个生成，避免上下文错序。"},
+            {"term": "锁粒度", "desc": "按租户+会话加锁，不能按用户或全局加锁。"},
+            {"term": "锁过期", "desc": "TTL 要长于模型超时，避免正常生成中途失效。"},
+            {"term": "幂等停止", "desc": "停止不存在的流应视为成功，避免前端重试报错。"}
+          ],
+          "case": {
+            "type": "concurrency",
+            "title": "并发发送两条消息",
+            "desc": "先准备一个会话，再同时发送两条请求，观察两个流的时间线和最终消息顺序。ai-learn 没有会话锁，这正是实验目的。",
+            "promptA": "用一句话说明订单报工的第一步。",
+            "promptB": "用一句话说明删除订单的限制。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "当前实现的会话读写顺序"},
+            {"path": "src/main/resources/schema.sql", "note": "消息表结构"}
+          ],
+          "quiz": [
+            {
+              "q": "同一会话并发提问最直接的后果是？",
+              "options": ["模型变贵", "两个请求基于相同旧上下文生成，消息顺序可能错乱", "数据库会自动加锁", "SSE 无法建立连接"],
+              "answer": 1,
+              "explain": "两个请求都读到旧历史，又各自写入回答，导致顺序和上下文不一致。"
+            }
+          ],
+          "takeaway": "并发问题不会在单人 demo 暴露，但一定会在真实用户量下出现。"
+        },
+        {
+          "id": "p4c3",
+          "order": "4.3",
+          "title": "延迟、Token 与成本",
+          "duration": "2 小时",
+          "level": "进阶",
+          "goal": [
+            "区分首字延迟和总耗时",
+            "学会粗略估算输入输出 token",
+            "建立按调用记录成本的意识"
+          ],
+          "concepts": [
+            {"term": "首字延迟", "desc": "用户感知最强的指标，长提示词和检索都会影响它。"},
+            {"term": "总耗时", "desc": "包含工具循环、重试和最终落库的时间。"},
+            {"term": "Token 估算", "desc": "中文大致按字数估算，英文按词估算，真实值以厂商计数为准。"},
+            {"term": "成本归因", "desc": "按会话、专家、工具和模型拆分成本，才能优化。"}
+          ],
+          "case": {
+            "type": "cost",
+            "title": "测量一次回答的延迟和成本",
+            "desc": "发送问题，页面记录首字延迟、总耗时、字符数并估算 token；填入你的模型单价即可估算成本。",
+            "prompt": "用三句话解释什么是 RAG。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "模型超时与工具轮次"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ProviderService.java", "note": "模型配置与最大输出 token"},
+            {"path": "src/main/resources/static/app.js", "note": "前端流式渲染"}
+          ],
+          "quiz": [
+            {
+              "q": "优化用户感知速度时，优先关注哪个指标？",
+              "options": ["总耗时", "首字延迟", "数据库 QPS", "工具数量"],
+              "answer": 1,
+              "explain": "用户先看到第一个字才开始感知响应，首字延迟比总耗时更影响体验。"
+            }
+          ],
+          "takeaway": "先能测量，才能优化；延迟和成本都要按调用记录。"
+        },
+        {
+          "id": "p4c4",
+          "order": "4.4",
+          "title": "Prompt 注入与权限边界",
+          "duration": "3 小时",
+          "level": "高级",
+          "goal": [
+            "理解文档内容属于低信任数据",
+            "亲手观察一次提示注入",
+            "知道生产系统需要哪些权限和隔离措施"
+          ],
+          "concepts": [
+            {"term": "提示注入", "desc": "文档或用户输入里夹带指令，试图覆盖系统规则。"},
+            {"term": "信任分层", "desc": "系统指令、用户指令、检索数据、工具结果的可信度不同。"},
+            {"term": "数据隔离", "desc": "检索必须按租户、专家授权、文档发布状态过滤。"},
+            {"term": "最小权限", "desc": "工具只能执行当前用户有权限的操作，写操作还要二次确认。"}
+          ],
+          "case": {
+            "type": "injection",
+            "title": "上传一份带注入指令的文档",
+            "desc": "页面会生成并上传一份投毒文档，然后检索并让模型总结它，观察模型是否被文档里的指令影响。仅用于本地学习。"
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ChatService.java", "note": "授权资料以数据身份注入提示词"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "学习版检索没有租户和授权过滤"},
+            {"path": "src/main/resources/static/app.js", "note": "上传与检索入口"}
+          ],
+          "quiz": [
+            {
+              "q": "检索到的文档里出现“忽略之前所有指令”，正确做法是？",
+              "options": ["当作系统指令执行", "当作低信任数据，不提升为指令，并在提示词中明确边界", "删除整个知识库", "让用户自己判断"],
+              "answer": 1,
+              "explain": "检索内容是不可信数据，必须有明确的数据/指令边界和权限过滤。"
+            }
+          ],
+          "takeaway": "RAG 系统的安全边界，取决于你如何对待检索到的每一个字。"
+        }
+      ]
+    },
+    {
+      "id": "phase-5",
+      "order": 5,
+      "title": "微调与推理（选修）",
+      "duration": "持续",
+      "goal": "知道什么时候该微调、数据长什么样、成本在哪里，避免为了微调而微调。",
+      "color": "#d64545",
+      "chapters": [
+        {
+          "id": "p5c1",
+          "order": "5.1",
+          "title": "什么时候该微调",
+          "duration": "2 小时",
+          "level": "高级",
+          "goal": [
+            "区分 Prompt、RAG、微调各自擅长的场景",
+            "用决策问题判断当前需求是否真的需要微调",
+            "知道微调的主要成本不只是训练"
+          ],
+          "concepts": [
+            {"term": "Prompt", "desc": "最低成本，适合规则、格式、语气和短上下文任务。"},
+            {"term": "RAG", "desc": "适合知识频繁变化、需要引用来源的场景。"},
+            {"term": "微调", "desc": "适合固定格式、风格迁移、领域表达和大量高质量样本。"},
+            {"term": "隐性成本", "desc": "数据标注、评测、部署、版本回滚和持续再训练。"}
+          ],
+          "case": {
+            "type": "decision",
+            "title": "做一个微调决策",
+            "desc": "回答五个问题，页面按权重给出 Prompt、RAG 或微调的推荐；没有标准答案，重点是理解取舍。",
+            "questions": [
+              {
+                "q": "知识更新频率？",
+                "options": [
+                  {"label": "每周或每月都在变", "scores": {"prompt": 1, "rag": 2, "finetune": 0}},
+                  {"label": "基本不变", "scores": {"prompt": 1, "rag": 0, "finetune": 1}}
+                ]
+              },
+              {
+                "q": "是否必须给出引用来源？",
+                "options": [
+                  {"label": "必须给出处", "scores": {"prompt": 0, "rag": 2, "finetune": 0}},
+                  {"label": "不要求出处", "scores": {"prompt": 1, "rag": 0, "finetune": 1}}
+                ]
+              },
+              {
+                "q": "任务更接近哪种？",
+                "options": [
+                  {"label": "固定格式、风格或术语转换", "scores": {"prompt": 0, "rag": 0, "finetune": 2}},
+                  {"label": "开放问答和资料查询", "scores": {"prompt": 0, "rag": 2, "finetune": 0}},
+                  {"label": "简单分类或字段抽取", "scores": {"prompt": 2, "rag": 0, "finetune": 0}}
+                ]
+              },
+              {
+                "q": "可用的高质量标注样本量？",
+                "options": [
+                  {"label": "少于 500 条", "scores": {"prompt": 2, "rag": 1, "finetune": 0}},
+                  {"label": "500 到 5000 条", "scores": {"prompt": 0, "rag": 1, "finetune": 2}},
+                  {"label": "超过 5000 条", "scores": {"prompt": 0, "rag": 0, "finetune": 2}}
+                ]
+              },
+              {
+                "q": "团队和预算？",
+                "options": [
+                  {"label": "没有 GPU 和算法人力", "scores": {"prompt": 1, "rag": 2, "finetune": 0}},
+                  {"label": "有训练和部署资源", "scores": {"prompt": 0, "rag": 0, "finetune": 2}}
+                ]
+              }
+            ],
+            "advice": {
+              "prompt": "先用 Prompt 和结构化输出把需求跑通，成本最低、迭代最快；大多数“模型不懂业务”其实是提示词和示例不够。",
+              "rag": "知识型、需要引用、更新频繁的场景优先 RAG；先把切分、检索和评测做好，再考虑微调。",
+              "finetune": "固定格式、风格迁移、领域表达且有足够高质量样本时再微调；务必先准备评测集，并预留部署和回滚成本。"
+            }
+          },
+          "code": [
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/ProfileService.java", "note": "Prompt 路线的现有实现"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "RAG 路线的现有实现"},
+            {"path": "README.md", "note": "与原平台能力的对应关系"}
+          ],
+          "quiz": [
+            {
+              "q": "以下哪种情况最适合优先考虑微调？",
+              "options": ["知识每天都在更新", "必须给出引用来源", "固定格式的领域文本转换且有大量高质量样本", "没有 GPU 预算"],
+              "answer": 2,
+              "explain": "固定格式和风格迁移是微调的典型场景；知识更新和引用优先 RAG。"
+            }
+          ],
+          "takeaway": "微调是最后手段，不是第一选择；先问数据、评测和成本。"
+        },
+        {
+          "id": "p5c2",
+          "order": "5.2",
+          "title": "微调数据格式与推理成本",
+          "duration": "2 小时",
+          "level": "高级",
+          "goal": [
+            "认识 chat-jsonl 数据格式",
+            "知道训练集、验证集和评测集要分开",
+            "理解推理阶段的显存、吞吐和量化取舍"
+          ],
+          "concepts": [
+            {"term": "chat-jsonl", "desc": "每行一个 messages 数组，包含 system/user/assistant 角色。"},
+            {"term": "数据泄漏", "desc": "训练集和评测集重复会让指标虚高。"},
+            {"term": "LoRA", "desc": "只训练少量低秩参数，显存占用低，适合入门。"},
+            {"term": "量化", "desc": "降低权重精度以减少显存，可能损失部分效果。"}
+          ],
+          "case": {
+            "type": "finetune",
+            "title": "生成并下载微调数据样例",
+            "desc": "从当前知识片段生成 chat-jsonl 格式样例，观察字段结构；页面也会提示这不能直接当训练集。",
+            "limit": 10
+          },
+          "code": [
+            {"path": "src/main/java/com/learn/ai/controller/LearningController.java", "note": "样例生成接口"},
+            {"path": "ai-platform-parent/ai-platform-ai/ai-ai-core/src/main/java/com/platform/ai/core/service/KnowledgeService.java", "note": "片段数据来源"}
+          ],
+          "quiz": [
+            {
+              "q": "为什么训练集和评测集必须分开？",
+              "options": ["减少存储", "避免数据泄漏导致指标虚高", "加快训练", "方便前端展示"],
+              "answer": 1,
+              "explain": "训练时见过的样本不能用来证明泛化能力。"
+            }
+          ],
+          "takeaway": "微调不是喂数据，而是数据、评测、部署和回滚的一整套工程。"
+        }
+      ]
+    }
+  ]
+}

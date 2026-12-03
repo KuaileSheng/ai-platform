@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>报表缓存实验台</title>
+    <style>
+        :root { --bg:#f6f7f9; --panel:#fff; --line:#e3e6ea; --text:#1f2329; --muted:#6b7280; --primary:#2563eb; --danger:#dc2626; --ok:#16a34a; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+        header { padding:16px 24px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+        header h1 { font-size:18px; margin:0; }
+        header .status { margin-left:auto; display:flex; gap:12px; align-items:center; color:var(--muted); font-size:13px; }
+        main { padding:16px 24px 40px; display:grid; gap:16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+        section.wide { grid-column: 1 / -1; }
+        h2 { font-size:14px; margin:0 0 10px; }
+        .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+        label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:4px; }
+        input, select { height:32px; padding:0 8px; border:1px solid var(--line); border-radius:6px; background:#fff; min-width:90px; }
+        button { height:32px; padding:0 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+        button.primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+        button.danger { color:var(--danger); border-color:#f3c4c4; }
+        table { width:100%; border-collapse:collapse; font-size:12px; }
+        th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+        th { color:var(--muted); font-weight:500; }
+        pre { margin:0; font-size:11px; white-space:pre-wrap; word-break:break-all; color:#374151; }
+        .muted { color:var(--muted); font-size:12px; }
+        .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; }
+        .pill.ok { background:#e7f6ec; color:var(--ok); }
+        .pill.bad { background:#fdeaea; color:var(--danger); }
+        .grid-2 { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+        .scroll { max-height:280px; overflow:auto; }
+        .grow { flex:1; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>报表缓存实验台</h1>
+    <span class="muted">报工事实 → outbox → 消费者 → 日聚合底稿</span>
+    <div class="status">
+        <span id="consumerState">消费者：-</span>
+        <span id="lagState">积压：-</span>
+        <label style="flex-direction:row;align-items:center;gap:6px;">
+            <input id="autoRefresh" type="checkbox" checked style="height:auto;min-width:auto;"> 自动刷新
+        </label>
+    </div>
+</header>
+
+<main>
+    <section>
+        <h2>1. 新增报工</h2>
+        <div class="row">
+            <label>员工<select id="employee"></select></label>
+            <label>生产单ID<input id="orderId" value="900001"></label>
+            <label>生产单号<input id="orderCode" value="PO-666"></label>
+            <label>工序<select id="process"></select></label>
+        </div>
+        <div class="row">
+            <label>生产组ID<input id="groupId" value="1"></label>
+            <label>生产组<input id="groupName" value="一线"></label>
+            <label>工段ID<input id="sectionId" value="2"></label>
+            <label>工段<input id="sectionName" value="缝制"></label>
+        </div>
+        <div class="row">
+            <label>颜色<input id="color" value="橙色"></label>
+            <label>尺码<input id="size" value="M"></label>
+            <label>工价<input id="price" value="1.2"></label>
+            <label>数量<input id="total" value="1"></label>
+            <label>报工日期<input id="reportDate" type="date"></label>
+        </div>
+        <div class="row">
+            <button class="primary" id="addBtn">新增报工</button>
+            <button id="runConsumerBtn">手动消费一轮</button>
+            <button id="toggleConsumerBtn">启停消费者</button>
+            <button id="refreshBtn">刷新全部</button>
+        </div>
+        <div class="muted">提示：工序选「未知工序（process_info_id=0）」可以演示重算任务兜底。</div>
+    </section>
+
+    <section>
+        <h2>2. 消费状态</h2>
+        <div class="row" style="justify-content:space-between;">
+            <span id="compareState" class="pill bad">未对账</span>
+            <button id="compareBtn">对账（当前生产单）</button>
+        </div>
+        <pre id="lagBox" class="scroll" style="background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:120px;"></pre>
+        <h2 style="margin-top:12px;">分区清单</h2>
+        <div class="scroll"><table id="partitionTable"><thead><tr><th>分区</th><th>父表</th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <section class="wide">
+        <h2>3. 报工事实（reporting_work）</h2>
+        <div class="scroll"><table id="factTable">
+            <thead><tr><th>ID</th><th>员工</th><th>单号</th><th>工序</th><th>色码</th><th>数量</th><th>工价</th><th>日期</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+        </table></div>
+    </section>
+
+    <section class="wide">
+        <h2>4. outbox 事件（fact_change_event）</h2>
+        <div class="scroll"><table id="eventTable">
+            <thead><tr><th>ID</th><th>类型</th><th>事实ID</th><th>业务日期</th><th>增量</th><th>创建时间</th></tr></thead>
+            <tbody></tbody>
+        </table></div>
+    </section>
+
+    <section class="wide">
+        <h2>5. 日聚合底稿</h2>
+        <div class="grid-2">
+            <div>
+                <h2>production_output_daily</h2>
+                <div class="scroll"><table id="prodTable">
+                    <thead><tr><th>日期</th><th>工序</th><th>订单</th><th>数量</th><th>笔数</th><th>版本</th></tr></thead>
+                    <tbody></tbody>
+                </table></div>
+            </div>
+            <div>
+                <h2>employee_output_daily</h2>
+                <div class="scroll"><table id="empTable">
+                    <thead><tr><th>日期</th><th>员工</th><th>工序</th><th>色码</th><th>工价</th><th>数量</th><th>金额</th></tr></thead>
+                    <tbody></tbody>
+                </table></div>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>6. 历史回填</h2>
+        <div class="row">
+            <label>开始<input id="backfillFrom" type="date"></label>
+            <label>结束<input id="backfillTo" type="date"></label>
+            <button id="backfillBtn">覆盖回填</button>
+        </div>
+        <pre id="backfillResult" style="background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:60px;"></pre>
+    </section>
+
+    <section>
+        <h2>7. 重算任务</h2>
+        <div class="row">
+            <button id="runRecomputeBtn">执行可修复任务</button>
+            <button id="refreshRecomputeBtn">刷新</button>
+        </div>
+        <div class="scroll"><table id="taskTable">
+            <thead><tr><th>ID</th><th>类型</th><th>事实ID</th><th>工序</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+        </table></div>
+    </section>
+
+    <section class="wide">
+        <h2>8. 并发消费实验</h2>
+        <div class="row">
+            <label>事件数<input id="raceCount" value="100" type="number"></label>
+            <label>worker 数<input id="raceWorkers" value="2" type="number"></label>
+            <label>批大小<input id="raceBatch" value="20" type="number"></label>
+            <label>每条耗时(ms)<input id="raceSlow" value="0" type="number"></label>
+            <label style="flex-direction:row;align-items:center;gap:6px;margin-top:16px;">
+                <input id="raceSkipLocked" type="checkbox" checked style="height:auto;min-width:auto;"> SKIP LOCKED
+            </label>
+            <button class="primary" id="raceRunBtn">造事件并开跑</button>
+            <button class="danger" id="duplicateEventBtn">复制一条事件（反例）</button>
+        </div>
+        <div class="muted">对比实验：取消勾选 SKIP LOCKED 再跑一次，会看到串行阻塞、耗时变长。复制事件后跑消费，对账会出现正差异——增量聚合本身不幂等。</div>
+        <pre id="raceResult" style="background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:80px;margin-top:8px;"></pre>
+    </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const orderId = () => Number($('orderId').value);
+const today = new Date().toISOString().slice(0, 10);
+$('reportDate').value = today;
+$('backfillFrom').value = today;
+$('backfillTo').value = today;
+
+async function api(path, options = {}) {
+    const response = await fetch(path, {headers: {'Content-Type': 'application/json'}, ...options});
+    if (!response.ok) {
+        const text = await response.text();
+        throw new Error(`${response.status} ${text}`);
+    }
+    return response.json();
+}
+
+function cell(text) {
+    const td = document.createElement('td');
+    td.textContent = text ?? '';
+    return td;
+}
+
+async function loadOptions() {
+    const data = await api('/lab/options');
+    $('employee').innerHTML = data.employees
+        .map((e) => `<option value="${e.id}">${e.employee_name}（${e.employee_no}）</option>`).join('');
+    $('process').innerHTML = data.processes
+        .map((p) => `<option value="${p.id}">${p.process_no} ${p.process_name}</option>`).join('')
+        + '<option value="0">未知工序（process_info_id=0）</option>';
+}
+
+async function loadStatus() {
+    const data = await api('/lab/status');
+    $('consumerState').textContent = `消费者：${data.consumerEnabled ? '运行中' : '已暂停'}`;
+    $('lagState').textContent = `积压：${data.lag.pendingEvents} 条`;
+    $('lagBox').textContent = JSON.stringify(data.lag, null, 2);
+}
+
+async function loadFacts() {
+    const rows = await api(`/lab/reporting?orderId=${orderId()}`);
+    const tbody = $('factTable').querySelector('tbody');
+    tbody.innerHTML = '';
+    for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.id), cell(row.employee_name), cell(row.produce_order_code),
+            cell(`${row.process_no} ${row.process_name}`), cell(`${row.color_name}/${row.size_name}`),
+            cell(row.total), cell(row.work_price), cell(row.reporting_date));
+        const actions = document.createElement('td');
+        const modify = document.createElement('button');
+        modify.textContent = '改数量';
+        modify.onclick = async () => {
+            const total = prompt('新的报工数量', row.total);
+            if (!total) return;
+            await api(`/lab/reporting/${row.id}/total?total=${Number(total)}`, {method: 'POST'});
+            refreshAll();
+        };
+        const del = document.createElement('button');
+        del.textContent = '删除';
+        del.className = 'danger';
+        del.style.marginLeft = '6px';
+        del.onclick = async () => {
+            if (!confirm(`删除报工 ${row.id}？`)) return;
+            await api(`/lab/reporting/${row.id}/delete`, {method: 'POST'});
+            refreshAll();
+        };
+        actions.append(modify, del);
+        tr.append(actions);
+        tbody.append(tr);
+    }
+}
+
+async function loadEvents() {
+    const rows = await api('/lab/events?limit=20');
+    const tbody = $('eventTable').querySelector('tbody');
+    tbody.innerHTML = '';
+    for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.id), cell(row.event_type), cell(row.fact_id), cell(row.biz_date));
+        const delta = document.createElement('td');
+        const pre = document.createElement('pre');
+        pre.textContent = row.delta_json;
+        delta.append(pre);
+        tr.append(delta, cell(row.create_time));
+        tbody.append(tr);
+    }
+}
+
+async function loadAggregates() {
+    const data = await api(`/lab/aggregate?orderId=${orderId()}`);
+    const prodBody = $('prodTable').querySelector('tbody');
+    prodBody.innerHTML = '';
+    for (const row of data.productionOutputDaily) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.biz_date), cell(row.process_no), cell(row.produce_order_id),
+            cell(row.total), cell(row.report_count), cell(row.row_version));
+        prodBody.append(tr);
+    }
+    const empBody = $('empTable').querySelector('tbody');
+    empBody.innerHTML = '';
+    for (const row of data.employeeOutputDaily) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.biz_date), cell(row.employee_name), cell(row.process_no),
+            cell(`${row.color_name}/${row.size_name}`), cell(row.work_price),
+            cell(row.total), cell(row.final_amount));
+        empBody.append(tr);
+    }
+}
+
+async function loadPartitions() {
+    const rows = await api('/lab/partitions');
+    const tbody = $('partitionTable').querySelector('tbody');
+    tbody.innerHTML = '';
+    for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.partition_name), cell(row.parent_name));
+        tbody.append(tr);
+    }
+}
+
+async function loadRecompute() {
+    const rows = await api('/lab/recompute/tasks');
+    const tbody = $('taskTable').querySelector('tbody');
+    tbody.innerHTML = '';
+    for (const row of rows) {
+        const tr = document.createElement('tr');
+        tr.append(cell(row.id), cell(row.biz_type), cell(row.fact_id),
+            cell(row.process_info_id), cell(row.status === 0 ? '待处理' : '已完成'));
+        const actions = document.createElement('td');
+        const fix = document.createElement('button');
+        fix.textContent = '指定工序修复';
+        fix.onclick = async () => {
+            const processInfoId = prompt('输入 process_info_id（1001/1002/1003）', '1001');
+            if (!processInfoId) return;
+            await api(`/lab/recompute/fix?taskId=${row.id}&processInfoId=${processInfoId}`, {method: 'POST'});
+            refreshAll();
+        };
+        actions.append(fix);
+        tr.append(actions);
+        tbody.append(tr);
+    }
+}
+
+async function compare() {
+    const data = await api(`/lab/compare?orderId=${orderId()}`);
+    const pill = $('compareState');
+    pill.textContent = data.consistent
+        ? `已对齐：事实=${data.factTotal} 生产=${data.productionTotal} 员工=${data.employeeTotal}`
+        : `有差异：事实=${data.factTotal} 生产=${data.productionTotal} 员工=${data.employeeTotal}`;
+    pill.className = `pill ${data.consistent ? 'ok' : 'bad'}`;
+}
+
+async function refreshAll() {
+    await Promise.all([loadStatus(), loadFacts(), loadEvents(), loadAggregates(), loadPartitions(), loadRecompute()]);
+}
+
+$('addBtn').onclick = async () => {
+    const body = {
+        employeeId: Number($('employee').value),
+        groupId: Number($('groupId').value),
+        groupName: $('groupName').value,
+        sectionId: Number($('sectionId').value),
+        sectionName: $('sectionName').value,
+        orderId: orderId(),
+        orderCode: $('orderCode').value,
+        processVersionId: 900,
+        processNo: '',
+        processInfoId: Number($('process').value),
+        colorName: $('color').value,
+        sizeName: $('size').value,
+        workPrice: Number($('price').value),
+        total: Number($('total').value),
+        reportingDate: $('reportDate').value
+    };
+    await api('/lab/reporting', {method: 'POST', body: JSON.stringify(body)});
+    await refreshAll();
+};
+$('runConsumerBtn').onclick = async () => { await api('/lab/consumer/run', {method: 'POST'}); await refreshAll(); };
+$('toggleConsumerBtn').onclick = async () => {
+    const enabled = !$('consumerState').textContent.includes('运行中');
+    await api(`/lab/consumer/enabled?enabled=${enabled}`, {method: 'POST'});
+    await loadStatus();
+};
+$('refreshBtn').onclick = refreshAll;
+$('compareBtn').onclick = compare;
+$('backfillBtn').onclick = async () => {
+    const data = await api(`/lab/backfill?from=${$('backfillFrom').value}&to=${$('backfillTo').value}`, {method: 'POST'});
+    $('backfillResult').textContent = JSON.stringify(data, null, 2);
+    await refreshAll();
+};
+$('runRecomputeBtn').onclick = async () => { await api('/lab/recompute/run', {method: 'POST'}); await refreshAll(); };
+$('refreshRecomputeBtn').onclick = loadRecompute;
+
+$('raceRunBtn').onclick = async () => {
+    const count = Number($('raceCount').value);
+    const workers = Number($('raceWorkers').value);
+    const batch = Number($('raceBatch').value);
+    const slowMs = Number($('raceSlow').value);
+    const skipLocked = $('raceSkipLocked').checked;
+    await api(`/lab/consumer/enabled?enabled=false`, {method: 'POST'});
+    await api(`/lab/reporting/batch?count=${count}&orderId=${orderId()}&orderCode=${$('orderCode').value}`, {method: 'POST'});
+    const result = await api(`/lab/consumer/race?workers=${workers}&batch=${batch}&skipLocked=${skipLocked}&slowMs=${slowMs}&pauseAuto=true`, {method: 'POST'});
+    const compareResult = await api(`/lab/compare?orderId=${orderId()}`);
+    $('raceResult').textContent = JSON.stringify({race: result, compare: compareResult}, null, 2);
+    await api(`/lab/consumer/enabled?enabled=true`, {method: 'POST'});
+    await refreshAll();
+};
+
+$('duplicateEventBtn').onclick = async () => {
+    const result = await api('/lab/events/duplicate', {method: 'POST'});
+    $('raceResult').textContent = JSON.stringify({duplicated: result, tip: '消费后对账会出现正差异：增量聚合不幂等'}, null, 2);
+    await refreshAll();
+};
+
+loadOptions().then(refreshAll);
+setInterval(() => { if ($('autoRefresh').checked) refreshAll(); }, 4000);
+</script>
+</body>
+</html>

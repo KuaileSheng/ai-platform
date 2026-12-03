@@ -1,0 +1,78 @@
+server:
+  port: ${AI_LEARN_PORT:8080}
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: ai-learn
+  datasource:
+    url: ${AI_LEARN_DB_URL:jdbc:postgresql://127.0.0.1:5432/ai_learn}
+    username: ${AI_LEARN_DB_USERNAME:postgres}
+    password: ${AI_LEARN_DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: 8
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/ai-platform.sql,classpath:report-lab.sql
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+  mvc:
+    async:
+      request-timeout: 240000
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
+
+app:
+  demo-user:
+    username: ${AI_LEARN_USER:demo}
+    password: ${AI_LEARN_PASSWORD:demo123}
+  admin-user:
+    username: ${AI_LEARN_ADMIN_USER:admin}
+    password: ${AI_LEARN_ADMIN_PASSWORD:admin123}
+  token-ttl-hours: 12
+
+ai:
+  platform:
+    provider-code: ${AI_PROVIDER_CODE:default}
+    provider-name: ${AI_PROVIDER_NAME:Default Provider}
+    api-type: ${AI_API_TYPE:openai}
+    base-url: ${AI_BASE_URL:https://api.openai.com}
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:gpt-4o-mini}
+    max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:2048}
+    knowledge-top-k: ${AI_KNOWLEDGE_TOP_K:5}
+    # 联网搜索默认关闭；开启后仅配置管理员（OPEN 范围）可用。
+    # 本地联调可设 AI_WEB_SEARCH_ENABLED=true、AI_WEB_SEARCH_PROVIDER=mock。
+    web-search:
+      enabled: ${AI_WEB_SEARCH_ENABLED:false}
+      provider: ${AI_WEB_SEARCH_PROVIDER:bocha}
+      api-key: ${AI_WEB_SEARCH_API_KEY:}
+      base-url: ${AI_WEB_SEARCH_BASE_URL:https://api.bochaai.com}
+      max-results: ${AI_WEB_SEARCH_MAX_RESULTS:5}
+      timeout: ${AI_WEB_SEARCH_TIMEOUT:8s}
+      freshness: ${AI_WEB_SEARCH_FRESHNESS:noLimit}
+
+# 报表缓存实验台：outbox + 增量消费者 + 日聚合底稿。
+report-lab:
+  consumer:
+    enabled: ${REPORT_LAB_CONSUMER_ENABLED:true}
+    fixed-delay-ms: ${REPORT_LAB_CONSUMER_DELAY_MS:2000}
+    batch-size: ${REPORT_LAB_CONSUMER_BATCH:100}
+    window-days: ${REPORT_LAB_CONSUMER_WINDOW_DAYS:7}
+  partition:
+    day-ahead: ${REPORT_LAB_PARTITION_DAY_AHEAD:1}
+    month-ahead: ${REPORT_LAB_PARTITION_MONTH_AHEAD:1}
+
+logging:
+  level:
+    com.learn.ai: INFO
+    org.springframework.jdbc.core: INFO

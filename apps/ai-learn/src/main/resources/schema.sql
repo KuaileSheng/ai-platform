@@ -1,0 +1,3 @@
+-- ai-learn 业务表。
+-- 框架表由 ai-platform starter 的 classpath:db/ai-platform.sql 初始化。
+-- 当前垂直切片暂无额外业务表，学习中心与报表实验使用独立脚本。
