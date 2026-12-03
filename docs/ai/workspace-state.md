@@ -8,6 +8,7 @@
 |---|---|---|---|---|
 | `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | 见 `VERSION` |
 | `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 待初始化 Git | 第一个垂直切片 |
+| `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | 第一个业务原型 |
 
 ## 本机环境
 

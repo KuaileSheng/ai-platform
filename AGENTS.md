@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | 通用 AI 能力、Starter、前端包、生成器、Skills、契约与测试 |
 | `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 第一个垂直切片：知识库 + 对话 + 业务工具 |
+| `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | ai-learn 的交互原型、mock、规格与截图，不作为生产实现 |
 
 约定：
 
@@ -25,6 +26,7 @@
    - 后端：`CLAUDE-BACKEND.md`
    - 前端：`CLAUDE-FRONTEND.md`
    - AI 能力：`CLAUDE-AI.md`
+   - 原型：`CLAUDE-PROTOTYPE.md`
    - 评审：`CLAUDE-REVIEW.md`
 5. 契约与版本：`docs/contracts/README.md`、`docs/versioning.md`；
 6. 运行与验证：`docs/ai/runbook.md`。
@@ -46,6 +48,7 @@
 | `ai-capability` | 模型网关、Prompt、Tool、RAG、Eval、Guardrail |
 | `db-migration` | 框架表、索引、迁移脚本 |
 | `business-integration` | 业务仓接入框架、SPI 实现、示例验证 |
+| `prototype` | 业务原型、交互、mock、规格与截图 |
 | `release` | 版本号、CHANGELOG、标签、升级说明 |
 | `docs` | 架构、ADR、接入文档 |
 
@@ -57,6 +60,7 @@
 | 后端开发 | api/core/web/starter、迁移、测试 | 写业务规则、跨模块直查表 |
 | 前端开发 | 复用包、页面、请求、SSE、测试 | 复制组件、手写后端类型 |
 | AI 能力开发 | 模型、Prompt、Tool、RAG、Eval | 把业务规则写进 Prompt 或框架 |
+| 原型开发 | 交互、mock、规格、截图 | 接真实接口、复制到生产、替代 PRD |
 | 评审 | 边界、契约、测试、安全 | 只做风格评论、替代确定性门禁 |
 | 发布 | 版本、CHANGELOG、标签 | 跳过测试或破坏性变更记录 |
 

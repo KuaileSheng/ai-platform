@@ -24,6 +24,7 @@ python scripts/build-ai-context.py --task framework-backend --output .ai-context
 | `ai-capability` | 模型网关、Prompt、Tool、RAG、Eval |
 | `db-migration` | 框架表、索引、迁移脚本 |
 | `business-integration` | 业务仓接入框架、SPI 实现 |
+| `prototype` | 业务原型、交互、mock、规格 |
 | `release` | 版本、CHANGELOG、标签 |
 | `docs` | 架构、ADR、接入文档 |
 

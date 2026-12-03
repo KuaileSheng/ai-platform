@@ -23,6 +23,7 @@ argument-hint: <用一句话描述本次需求>
 - 后端 → `backend-dev`
 - 前端 → `frontend-dev`
 - AI 能力 → `ai-dev`
+- 原型 → `prototype-dev`
 - 前后端联动 → 同时启动 `backend-dev` 和 `frontend-dev`
 - 纯文档 → 调度层按规格直接修改
 

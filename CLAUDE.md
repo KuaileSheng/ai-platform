@@ -11,6 +11,7 @@
    - `CLAUDE-BACKEND.md`
    - `CLAUDE-FRONTEND.md`
    - `CLAUDE-AI.md`
+   - `CLAUDE-PROTOTYPE.md`
    - `CLAUDE-REVIEW.md`
 
 ## 任务开始前
@@ -41,6 +42,7 @@ python scripts/build-ai-context.py --task <task>
 
 - 需求分析：先产出任务规格和验收标准。
 - 开发：按后端、前端、AI 能力分别读取角色文档。
+- 原型：`CLAUDE-PROTOTYPE.md`，只做交互与 mock，不接生产接口。
 - 评审：`CLAUDE-REVIEW.md`，确定性检查优先。
 - 发布：`docs/versioning.md`。
 

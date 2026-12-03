@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
+### Added
+
+- 增加原型仓规范 `CLAUDE-PROTOTYPE.md`。
+- 增加原型仓创建、契约、评审、交付流程。
+- 增加 `prototype` 任务路由与 `prototype-dev` 子 Agent。
+- 工作区状态纳入 `ai-learn-prototype`。
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

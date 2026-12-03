@@ -76,6 +76,21 @@
         "垂直切片验收通过"
       ]
     },
+    "prototype": {
+      "summary": "业务原型、交互、mock、规格与截图。",
+      "required": [
+        "AGENTS.md",
+        "CLAUDE-PROTOTYPE.md",
+        "docs/prototype/README.md",
+        "docs/contracts/README.md"
+      ],
+      "verify": [
+        "未接真实接口、数据库、模型和密钥",
+        "空/加载/错误/无权限状态齐全",
+        "specs 与 screenshots 已更新",
+        "原型可点击走通主流程"
+      ]
+    },
     "release": {
       "summary": "版本、CHANGELOG、标签、升级说明。",
       "required": [

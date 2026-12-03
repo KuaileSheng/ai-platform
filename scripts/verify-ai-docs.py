@@ -16,6 +16,7 @@ REQUIRED_FILES = [
     "CLAUDE-BACKEND.md",
     "CLAUDE-FRONTEND.md",
     "CLAUDE-AI.md",
+    "CLAUDE-PROTOTYPE.md",
     "CLAUDE-REVIEW.md",
     "BREAKING-CHANGES.md",
     "CHANGELOG.md",
@@ -30,6 +31,7 @@ REQUIRED_FILES = [
     "docs/ai/workspace-state.md",
     "docs/ai/onboarding.md",
     "docs/plans/README.md",
+    "docs/prototype/README.md",
 ]
 
 

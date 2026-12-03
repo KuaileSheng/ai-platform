@@ -60,6 +60,8 @@ ai-platform-parent/
 - [任务路由](docs/ai/README.md)
 - [运行手册](docs/ai/runbook.md)
 - [工作区状态](docs/ai/workspace-state.md)
+- [原型仓规范](CLAUDE-PROTOTYPE.md)
+- [原型仓创建与交付](docs/prototype/README.md)
 - [安全约定](SECURITY.md)
 - [贡献约定](CONTRIBUTING.md)
 - [ADR-0001 框架仓与业务仓拆分](docs/adr/0001-framework-business-boundary.md)
