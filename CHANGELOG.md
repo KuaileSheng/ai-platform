@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
+### Added
+
+- 增加 `BREAKING-CHANGES.md`，记录影响业务仓升级的破坏性变更。
+- 增加 `.editorconfig` 与 `.gitattributes`，统一缩进、编码和换行。
+- 建立 `.agents/skills/` 与 `.agents/skills-local/` 目录及说明，约定公共与项目专属 Skills 的边界。
+
 ## [0.1.1] - 2026-12-03
 
 ### Added
