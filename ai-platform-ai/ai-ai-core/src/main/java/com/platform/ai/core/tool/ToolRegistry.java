@@ -1,5 +1,6 @@
 package com.platform.ai.core.tool;
 
+import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.ToolDef;
 import com.platform.ai.api.tool.AiTool;
 import org.slf4j.Logger;
@@ -53,14 +54,16 @@ public class ToolRegistry implements ApplicationRunner {
         beans.values().forEach(tool -> {
             // 更新时不动 status，保留管理员在页面上的启停设置。
             jdbc.update("""
-                            insert into ai_tool (tool_code, tool_name, description, schema_json, built_in)
-                            values (?, ?, ?, ?, true)
+                            insert into ai_tool (tool_code, tool_name, description, schema_json, level, built_in)
+                            values (?, ?, ?, ?, ?, true)
                             on conflict (tool_code)
                             do update set tool_name = excluded.tool_name,
                                           description = excluded.description,
-                                          schema_json = excluded.schema_json
+                                          schema_json = excluded.schema_json,
+                                          level = excluded.level
                             """,
-                    tool.code(), tool.name(), tool.description(), tool.inputSchema());
+                    tool.code(), tool.name(), tool.description(), tool.inputSchema(),
+                    tool.level().name());
         });
         log.info("已同步 {} 个 AI 工具", beans.size());
     }
@@ -70,11 +73,12 @@ public class ToolRegistry implements ApplicationRunner {
      */
     public List<ToolDef> listEnabled() {
         return jdbc.query("""
-                        select tool_code, tool_name, description, schema_json
+                        select tool_code, tool_name, description, schema_json, level
                         from ai_tool where status = 1 order by tool_code
                         """,
                 (rs, rowNum) -> new ToolDef(rs.getString("tool_code"), rs.getString("tool_name"),
-                        rs.getString("description"), rs.getString("schema_json")));
+                        rs.getString("description"), rs.getString("schema_json"),
+                        AiToolLevel.valueOf(rs.getString("level"))));
     }
 
     /**

@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- `AiCurrentUserProvider` 增加管理员判断。
+- 增加 `AiAdminGuard` 与 403 访问拒绝。
+- 知识库上传/删除、专家、供应商管理接口要求配置管理员。
+- `AiToolLevel` 与工具风险级别。
+- `ai_tool.level` 落库，普通用户只暴露只读工具。
+- 增加 v0.4.0 规格说明。
+
 ## [0.3.2] - 2026-12-03
 
 ### Changed

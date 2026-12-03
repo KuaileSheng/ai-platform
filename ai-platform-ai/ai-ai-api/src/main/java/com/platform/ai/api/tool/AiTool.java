@@ -1,5 +1,7 @@
 package com.platform.ai.api.tool;
 
+import com.platform.ai.api.model.AiToolLevel;
+
 import java.util.Map;
 
 /**
@@ -20,6 +22,15 @@ public interface AiTool {
      * JSON Schema 字符串，例如 {@code {"type":"object","properties":{...}}}。
      */
     String inputSchema();
+
+    /**
+     * 风险级别；默认只读。
+     *
+     * @return 工具级别
+     */
+    default AiToolLevel level() {
+        return AiToolLevel.READ;
+    }
 
     /**
      * 执行工具并返回 JSON 字符串。

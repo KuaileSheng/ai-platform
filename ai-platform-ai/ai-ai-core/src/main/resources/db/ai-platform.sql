@@ -50,9 +50,13 @@ create table if not exists ai_tool (
     description text,
     schema_json text         not null default '{}',
     status      integer      not null default 1,
+    level       varchar(16)  not null default 'READ',
     built_in    boolean      not null default true,
     created_at  timestamptz  not null default now()
 );
+
+alter table ai_tool
+    add column if not exists level varchar(16) not null default 'READ';
 
 create table if not exists ai_knowledge_base (
     id           bigserial primary key,

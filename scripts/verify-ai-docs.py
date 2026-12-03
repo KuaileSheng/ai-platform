@@ -37,6 +37,7 @@ REQUIRED_FILES = [
     "docs/templates/SPEC-TEMPLATE.md",
     "docs/templates/ADR-TEMPLATE.md",
     "docs/specs/ai-platform-v0.3.0.md",
+    "docs/specs/ai-platform-v0.4.0.md",
 ]
 
 

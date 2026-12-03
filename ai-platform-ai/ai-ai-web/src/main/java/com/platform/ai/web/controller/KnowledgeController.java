@@ -1,6 +1,7 @@
 package com.platform.ai.web.controller;
 
 import com.platform.ai.api.model.Citation;
+import com.platform.ai.core.security.AiAdminGuard;
 import com.platform.ai.core.service.KnowledgeService;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +27,11 @@ import java.util.Map;
 public class KnowledgeController {
 
     private final KnowledgeService knowledgeService;
+    private final AiAdminGuard adminGuard;
 
-    public KnowledgeController(KnowledgeService knowledgeService) {
+    public KnowledgeController(KnowledgeService knowledgeService, AiAdminGuard adminGuard) {
         this.knowledgeService = knowledgeService;
+        this.adminGuard = adminGuard;
     }
 
     /**
@@ -38,6 +41,7 @@ public class KnowledgeController {
     public Map<String, Object> upload(@RequestParam("file") MultipartFile file,
                                       @RequestParam(value = "title", required = false) String title)
             throws IOException {
+        adminGuard.requireAdministrator();
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("请选择文件");
         }
@@ -55,6 +59,7 @@ public class KnowledgeController {
 
     @DeleteMapping("/documents/{id}")
     public Map<String, Object> delete(@PathVariable long id) {
+        adminGuard.requireAdministrator();
         knowledgeService.deleteDocument(id);
         return Map.of("ok", true);
     }

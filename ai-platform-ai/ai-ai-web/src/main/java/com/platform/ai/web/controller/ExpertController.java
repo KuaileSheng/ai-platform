@@ -1,6 +1,7 @@
 package com.platform.ai.web.controller;
 
 import com.platform.ai.api.model.Expert;
+import com.platform.ai.core.security.AiAdminGuard;
 import com.platform.ai.core.service.ExpertService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,23 +21,28 @@ import java.util.Map;
 public class ExpertController {
 
     private final ExpertService expertService;
+    private final AiAdminGuard adminGuard;
 
-    public ExpertController(ExpertService expertService) {
+    public ExpertController(ExpertService expertService, AiAdminGuard adminGuard) {
         this.expertService = expertService;
+        this.adminGuard = adminGuard;
     }
 
     @GetMapping
     public List<Expert> list() {
+        adminGuard.requireAdministrator();
         return expertService.list();
     }
 
     @GetMapping("/{id}")
     public Expert get(@PathVariable long id) {
+        adminGuard.requireAdministrator();
         return expertService.get(id);
     }
 
     @PostMapping("/{id}")
     public Map<String, Object> update(@PathVariable long id, @RequestBody UpdateRequest request) {
+        adminGuard.requireAdministrator();
         expertService.update(id, request.name(), request.description(), request.systemPrompt(),
                 request.providerCode(), request.modelName());
         return Map.of("ok", true);

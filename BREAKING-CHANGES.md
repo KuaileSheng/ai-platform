@@ -22,6 +22,28 @@
 
 ## 变更记录
 
+### v0.4.0 - 2026-12-03
+
+#### 影响范围
+
+- 框架 API、工具注册、数据库
+- ai-learn 业务仓
+
+#### 变更
+
+- `AiCurrentUserProvider` 增加 `isAdministrator()` 默认方法。
+- `AiTool` 增加 `level()` 默认方法。
+- `ToolDef` 增加 `level` 字段，构造签名变化。
+- `ai_tool` 增加 `level` 列。
+- 管理接口要求配置管理员，否则 403。
+
+#### 升级步骤
+
+1. 业务仓按需覆盖 `isAdministrator()`；
+2. 业务工具按需覆盖 `level()`；
+3. 执行 `ai-platform.sql` 增加 `ai_tool.level`；
+4. 前端按 403 处理无权限。
+
 ### v0.3.0 - 2026-12-03
 
 #### 影响范围

@@ -1,5 +1,6 @@
 package com.platform.ai.web.controller;
 
+import com.platform.ai.core.security.AiAdminGuard;
 import com.platform.ai.core.service.ProviderService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,18 +20,22 @@ import java.util.Map;
 public class SettingsController {
 
     private final ProviderService providerService;
+    private final AiAdminGuard adminGuard;
 
-    public SettingsController(ProviderService providerService) {
+    public SettingsController(ProviderService providerService, AiAdminGuard adminGuard) {
         this.providerService = providerService;
+        this.adminGuard = adminGuard;
     }
 
     @GetMapping("/provider")
     public Map<String, Object> provider() {
+        adminGuard.requireAdministrator();
         return providerService.view();
     }
 
     @PostMapping("/provider")
     public Map<String, Object> save(@RequestBody ProviderRequest request) {
+        adminGuard.requireAdministrator();
         providerService.save(request.providerName(), request.apiType(), request.baseUrl(),
                 request.apiKey(), request.model(), request.maxOutputTokens());
         return Map.of("ok", true);
@@ -41,6 +46,7 @@ public class SettingsController {
      */
     @PostMapping("/provider/test")
     public Map<String, Object> test(@RequestBody ProviderRequest request) {
+        adminGuard.requireAdministrator();
         try {
             var result = providerService.test(request.providerName(), request.apiType(),
                     request.baseUrl(), request.apiKey(), request.model(), request.maxOutputTokens());

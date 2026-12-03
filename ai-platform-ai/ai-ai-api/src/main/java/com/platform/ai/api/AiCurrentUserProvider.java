@@ -14,4 +14,13 @@ public interface AiCurrentUserProvider {
      * @return 用户名
      */
     String currentUsername();
+
+    /**
+     * 当前用户是否配置管理员；业务仓按自己的角色体系实现。
+     *
+     * @return true 表示可维护知识库、模型配置和使用写入/危险工具
+     */
+    default boolean isAdministrator() {
+        return false;
+    }
 }

@@ -1,5 +1,7 @@
 package com.platform.ai.core.service;
 
+import com.platform.ai.api.AiCurrentUserProvider;
+import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.Expert;
 import com.platform.ai.api.model.ToolDef;
 import com.platform.ai.core.tool.ToolRegistry;
@@ -41,11 +43,14 @@ public class ProfileService {
     private final ExpertService expertService;
     private final ToolRegistry toolRegistry;
     private final JdbcTemplate jdbc;
+    private final AiCurrentUserProvider currentUserProvider;
 
-    public ProfileService(ExpertService expertService, ToolRegistry toolRegistry, JdbcTemplate jdbc) {
+    public ProfileService(ExpertService expertService, ToolRegistry toolRegistry, JdbcTemplate jdbc,
+                          AiCurrentUserProvider currentUserProvider) {
         this.expertService = expertService;
         this.toolRegistry = toolRegistry;
         this.jdbc = jdbc;
+        this.currentUserProvider = currentUserProvider;
     }
 
     /**
@@ -71,12 +76,15 @@ public class ProfileService {
      * ALL 模式返回全部启用工具；其它模式只返回 ai_expert_tool 里显式绑定的工具。
      */
     private List<ToolDef> filterTools(Expert expert, List<ToolDef> enabled) {
+        List<ToolDef> allowed = currentUserProvider.isAdministrator()
+                ? enabled
+                : enabled.stream().filter(tool -> tool.level() == AiToolLevel.READ).toList();
         if ("ALL".equalsIgnoreCase(expert.toolAccessMode())) {
-            return enabled;
+            return allowed;
         }
         List<String> bound = jdbc.queryForList(
                 "select tool_code from ai_expert_tool where expert_id = ?", String.class, expert.id());
-        return enabled.stream().filter(tool -> bound.contains(tool.code())).toList();
+        return allowed.stream().filter(tool -> bound.contains(tool.code())).toList();
     }
 
     /**
