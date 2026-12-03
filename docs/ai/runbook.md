@@ -16,6 +16,12 @@ cat VERSION
 python scripts/verify-ai-docs.py
 ```
 
+## 2.1 一键验证
+
+```bash
+bash scripts/verify.sh
+```
+
 ## 3. 任务上下文
 
 ```bash
