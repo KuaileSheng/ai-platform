@@ -129,7 +129,9 @@ public class KnowledgeService {
      * 检索默认知识库，返回带 K 编号的引用。
      *
      * <p>召回同时使用词元匹配（to_tsquery）和字面匹配（ILIKE），
-     * 前者擅长中文二元词，后者兜底历史片段或分词不一致的情况。</p>
+     * 前者擅长中文二元词，后者兜底历史片段或分词不一致的情况。
+     * tsquery 是 OR 关系，单个“杭州”也会命中订单文档，因此召回后再按
+     * 问题本身的词元覆盖率过滤，避免把无关资料注入 Prompt。</p>
      *
      * @param query 用户问题或关键词
      * @param limit 最多返回条数，内部限制在 8 条以内
@@ -139,14 +141,34 @@ public class KnowledgeService {
     }
 
     public List<Citation> search(String query, Long baseId, int limit) {
+        return search(query, baseId, limit, query);
+    }
+
+    /**
+     * 用 {@code query} 召回，用 {@code relevanceQuery} 判断相关性。
+     *
+     * <p>工具检索时模型可能把“杭州 天气 查询”当作检索词，其中“查询”是通用词，
+     * 单靠它和“杭州”会命中订单文档。相关性判断应回到用户原始问题，
+     * 避免模型换一组关键词就把无关资料带进上下文。</p>
+     *
+     * @param query          实际检索词
+     * @param relevanceQuery 用于判断相关性的用户原始问题；为空时等同 {@code query}
+     */
+    public List<Citation> search(String query, Long baseId, int limit, String relevanceQuery) {
+        String relevance = relevanceQuery == null || relevanceQuery.isBlank() ? query : relevanceQuery;
+        List<String> coreTokens = KnowledgeTokens.coreTokens(relevance);
         String tsQuery = KnowledgeTokens.tsQuery(query);
-        if (tsQuery == null || tsQuery.isBlank()) {
+        if (tsQuery == null || tsQuery.isBlank() || coreTokens.isEmpty()) {
             return List.of();
         }
+        List<String> queryTokens = KnowledgeTokens.queryTokens(relevance);
+        // 至少命中一半词元，避免“杭州天气”这类问题只靠“杭州”命中订单文档；
+        // 长问题最多要求 3 个，防止覆盖率要求过高误杀正常业务问答。
+        int requiredMatches = Math.min(3, Math.max(1, (coreTokens.size() + 1) / 2));
         String like = "%" + escapeLike(query.trim()) + "%";
         String baseFilter = baseId == null ? "" : " and d.base_id = ? ";
         String sql = """
-                        select c.id, c.document_id, d.title, c.section_path, c.content
+                        select c.id, c.document_id, d.title, c.section_path, c.content, c.search_tokens
                         from ai_knowledge_chunk c
                         join ai_knowledge_document d on d.id = c.document_id and d.status = 1
                         where (to_tsvector('simple', c.search_tokens) @@ to_tsquery('simple', ?)
@@ -156,6 +178,8 @@ public class KnowledgeService {
                                  c.id
                         limit ?
                         """;
+        int safeLimit = Math.max(1, Math.min(limit, 8));
+        int candidateLimit = Math.min(safeLimit * 4, 32);
         List<Object> args = new ArrayList<>();
         args.add(tsQuery);
         args.add(like);
@@ -163,15 +187,50 @@ public class KnowledgeService {
             args.add(baseId);
         }
         args.add(tsQuery);
-        args.add(Math.max(1, Math.min(limit, 8)));
-        List<Citation> citations = jdbc.query(sql,
-                (rs, rowNum) -> new Citation("K" + rs.getLong("id"), rs.getLong("id"),
-                        rs.getLong("document_id"), rs.getString("title"),
-                        rs.getString("section_path"), rs.getString("content")),
+        args.add(candidateLimit);
+        List<Candidate> candidates = jdbc.query(sql,
+                (rs, rowNum) -> new Candidate(
+                        new Citation("K" + rs.getLong("id"), rs.getLong("id"),
+                                rs.getLong("document_id"), rs.getString("title"),
+                                rs.getString("section_path"), rs.getString("content")),
+                        rs.getString("search_tokens")),
                 args.toArray());
-        log.info("知识检索 query={} baseId={} tsQuery={} 命中={} 引用={}",
-                query, baseId, tsQuery, citations.size(), citations.stream().map(Citation::id).toList());
+        List<Citation> citations = candidates.stream()
+                .filter(candidate -> isRelevant(queryTokens, candidate.searchTokens(), requiredMatches))
+                .limit(safeLimit)
+                .map(Candidate::citation)
+                .toList();
+        log.info("知识检索 query={} baseId={} tsQuery={} 候选={} 命中={} 引用={}",
+                query, baseId, tsQuery, candidates.size(), citations.size(),
+                citations.stream().map(Citation::id).toList());
         return citations;
+    }
+
+    /**
+     * 判断片段是否与问题相关：至少命中问题本身的最小词元数。
+     *
+     * <p>中文检索按二元词切分，“杭州天气怎么样”会包含“杭州”，
+     * 仅命中一个词元时不足以证明相关；单概念问题（如“订单”）命中一个即可。</p>
+     */
+    static boolean isRelevant(List<String> queryTokens, String searchTokens, int requiredMatches) {
+        if (queryTokens.isEmpty() || requiredMatches <= 0
+                || searchTokens == null || searchTokens.isBlank()) {
+            return false;
+        }
+        String padded = " " + searchTokens.trim() + " ";
+        int matched = 0;
+        for (String token : queryTokens) {
+            if (padded.contains(" " + token + " ")) {
+                matched++;
+                if (matched >= requiredMatches) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private record Candidate(Citation citation, String searchTokens) {
     }
 
     /**

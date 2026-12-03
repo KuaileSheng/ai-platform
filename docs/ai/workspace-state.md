@@ -6,7 +6,7 @@
 
 | 仓库 | 路径 | 角色 | 当前分支 | 版本/状态 |
 |---|---|---|---|---|
-| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | `0.6.0` |
+| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | `0.6.1` |
 | `ai-platform-front` | `C:\IdeaProjects\ai-platform-front` | 框架前端仓 | `main` | `0.1.0` |
 | `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | `main` | `ai-learn-v0.6.0` |
 | `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | `proto-v0.3.0` |

@@ -48,14 +48,28 @@ public final class KnowledgeTokens {
     }
 
     /**
-     * 生成查询词元：去停用词、展开动作词同义词并去重，最多 32 个。
+     * 用户问题本身的词元：只去停用词，不展开同义词。用于判断检索结果相关度。
      */
-    public static List<String> queryTokens(String query) {
+    public static List<String> coreTokens(String query) {
         LinkedHashSet<String> result = new LinkedHashSet<>();
         for (String token : split(query, MAX_INDEX_TOKENS)) {
             if (STOP_WORDS.contains(token)) {
                 continue;
             }
+            result.add(token);
+            if (result.size() >= MAX_QUERY_TOKENS) {
+                break;
+            }
+        }
+        return result.stream().limit(MAX_QUERY_TOKENS).toList();
+    }
+
+    /**
+     * 生成查询词元：去停用词、展开动作词同义词并去重，最多 32 个。
+     */
+    public static List<String> queryTokens(String query) {
+        LinkedHashSet<String> result = new LinkedHashSet<>();
+        for (String token : coreTokens(query)) {
             result.add(token);
             for (String synonym : SYNONYMS.getOrDefault(token, List.of())) {
                 result.addAll(split(synonym, MAX_QUERY_TOKENS));

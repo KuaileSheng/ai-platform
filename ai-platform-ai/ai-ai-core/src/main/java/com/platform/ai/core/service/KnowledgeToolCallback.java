@@ -25,14 +25,20 @@ public class KnowledgeToolCallback implements ToolCallback {
     private final KnowledgeService knowledgeService;
     private final Long knowledgeBaseId;
     private final int limit;
+    private final String relevanceQuery;
     private final Consumer<Map<String, Object>> eventPublisher;
     private long callSequence;
 
+    /**
+     * @param relevanceQuery 判断检索结果相关性的用户原始问题；为空时用工具检索词判断
+     */
     public KnowledgeToolCallback(KnowledgeService knowledgeService, Long knowledgeBaseId, int limit,
+                                 String relevanceQuery,
                                  Consumer<Map<String, Object>> eventPublisher) {
         this.knowledgeService = knowledgeService;
         this.knowledgeBaseId = knowledgeBaseId;
         this.limit = limit;
+        this.relevanceQuery = relevanceQuery;
         this.eventPublisher = eventPublisher;
     }
 
@@ -61,7 +67,9 @@ public class KnowledgeToolCallback implements ToolCallback {
             @SuppressWarnings("unchecked")
             Map<String, Object> input = JSON.readValue(toolInput, Map.class);
             String query = String.valueOf(input.getOrDefault("query", ""));
-            List<Citation> citations = knowledgeService.search(query, knowledgeBaseId, limit);
+            List<Citation> citations = relevanceQuery == null
+                    ? knowledgeService.search(query, knowledgeBaseId, limit)
+                    : knowledgeService.search(query, knowledgeBaseId, limit, relevanceQuery);
             log.info("知识工具检索 query={} 命中={} 引用={}",
                     query, citations.size(), citations.stream().map(Citation::id).toList());
             publish(callId, "success", "命中 " + citations.size() + " 个片段");
