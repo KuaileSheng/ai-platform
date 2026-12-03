@@ -8,15 +8,28 @@
 POST /ai/chat
 Content-Type: text/event-stream
 
-请求：{ "sessionId": "...", "message": "..." }
+请求：{ "sessionId": "...", "knowledgeBaseId": "...", "message": "..." }
 事件：delta / tool / citation / done / error
+```
+
+写入/危险工具事件：
+
+```json
+{
+  "toolCode": "update_order_status",
+  "level": "WRITE",
+  "requiresConfirmation": true,
+  "status": "pending_confirmation"
+}
 ```
 
 ## 知识库
 
 ```text
-GET    /ai/knowledge/documents
-POST   /ai/knowledge/upload
+GET    /ai/knowledge/bases
+POST   /ai/knowledge/bases
+GET    /ai/knowledge/bases/{id}/documents
+POST   /ai/knowledge/bases/{id}/upload
 DELETE /ai/knowledge/documents/{id}
 ```
 
@@ -31,4 +44,5 @@ POST /ai/tools/{name}/run
 
 - 原型只用本地 mock；
 - 接口路径仅作为生产设计输入；
-- 生产接口以业务仓契约为准。
+- 生产接口以业务仓契约为准；
+- 写入/危险工具必须人工确认。

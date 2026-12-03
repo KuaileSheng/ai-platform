@@ -101,9 +101,26 @@ a {
   color: #6b7280;
 }
 
+.citation-tag {
+  cursor: pointer;
+}
+
 .chat-composer {
   display: flex;
   gap: 8px;
+}
+
+.base-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.base-count {
+  margin-left: 6px;
+  color: #6b7280;
+  font-size: 12px;
 }
 
 .tool-result {
