@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
+### Added
+
+- 增加 `CLAUDE.md`，作为 Claude Code 的工具侧入口，指向 `AGENTS.md` 与版本文档。
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
