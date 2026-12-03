@@ -35,6 +35,9 @@ app:
   demo-user:
     username: ${AI_LEARN_USER:demo}
     password: ${AI_LEARN_PASSWORD:demo123}
+  admin-user:
+    username: ${AI_LEARN_ADMIN_USER:admin}
+    password: ${AI_LEARN_ADMIN_PASSWORD:admin123}
   token-ttl-hours: 12
 
 ai:

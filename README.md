@@ -53,7 +53,12 @@ export AI_MODEL=gpt-4o-mini
 
 **方式 B：启动后进页面「设置」**
 
-打开 http://localhost:8080 ，用 `demo / demo123` 登录，在「设置」里填供应商、Base URL、API Key、模型。
+打开 http://localhost:8080 登录：
+
+- 普通用户：`demo / demo123`
+- 配置管理员：`admin / admin123`
+
+配置管理员可在「设置」里填供应商、Base URL、API Key、模型。
 
 支持 OpenAI 兼容接口（通义、DeepSeek、Ollama 等）和 Anthropic。
 
@@ -100,7 +105,7 @@ API Key: test
 
 ## 二、5 分钟体验
 
-1. 登录：`demo / demo123`
+1. 登录：普通用户 `demo / demo123`，配置管理员 `admin / admin123`
 2. 设置：填一个 OpenAI 兼容接口
 3. 知识库：上传 `README.md` 或任意操作手册（txt/md/pdf）
 4. 对话：

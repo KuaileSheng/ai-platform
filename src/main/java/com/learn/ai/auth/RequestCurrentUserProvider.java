@@ -15,14 +15,26 @@ public class RequestCurrentUserProvider implements AiCurrentUserProvider {
 
     @Override
     public String currentUsername() {
+        return currentRequest()
+                .map(request -> request.getAttribute(AuthInterceptor.USERNAME_ATTRIBUTE))
+                .map(Object::toString)
+                .orElse("anonymous");
+    }
+
+    @Override
+    public boolean isAdministrator() {
+        return currentRequest()
+                .map(request -> request.getAttribute(AuthInterceptor.ROLE_ATTRIBUTE))
+                .map(Object::toString)
+                .filter(AuthService.ROLE_ADMIN::equals)
+                .isPresent();
+    }
+
+    private java.util.Optional<HttpServletRequest> currentRequest() {
         RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
         if (attributes instanceof ServletRequestAttributes servletRequestAttributes) {
-            HttpServletRequest request = servletRequestAttributes.getRequest();
-            Object username = request.getAttribute(AuthInterceptor.USERNAME_ATTRIBUTE);
-            if (username != null) {
-                return username.toString();
-            }
+            return java.util.Optional.of(servletRequestAttributes.getRequest());
         }
-        return "anonymous";
+        return java.util.Optional.empty();
     }
 }

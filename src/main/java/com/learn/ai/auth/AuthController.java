@@ -34,18 +34,21 @@ public class AuthController {
                 .<Map<String, Object>>map(result -> Map.of(
                         "token", result.token(),
                         "username", result.username(),
+                        "role", result.role(),
                         "expiresAt", result.expiresAt().toString()))
                 .orElseThrow(() -> new IllegalArgumentException("用户名或密码错误"));
     }
 
     @GetMapping("/me")
     public Map<String, Object> me(HttpServletRequest request) {
-        return Map.of("username", request.getAttribute(AuthInterceptor.USERNAME_ATTRIBUTE));
+        return Map.of(
+                "username", request.getAttribute(AuthInterceptor.USERNAME_ATTRIBUTE),
+                "role", request.getAttribute(AuthInterceptor.ROLE_ATTRIBUTE));
     }
 
     @PostMapping("/logout")
     public Map<String, Object> logout(HttpServletRequest request) {
-        authService.logout((String) request.getAttribute("ai-learn-token"));
+        authService.logout((String) request.getAttribute(AuthInterceptor.TOKEN_ATTRIBUTE));
         return Map.of("ok", true);
     }
 
