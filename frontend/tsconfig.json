@@ -12,7 +12,12 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@ai-platform/request": ["../../ai-platform-front/packages/request/src/index.ts"],
+      "@ai-platform/chat": ["../../ai-platform-front/packages/chat/src/index.ts"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
 }

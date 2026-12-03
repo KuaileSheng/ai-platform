@@ -6,9 +6,11 @@
 
 ```text
 ai-learn  ──依赖──>  ai-platform-parent
+ai-learn/frontend  ──依赖──>  ai-platform-front
 ```
 
 - 框架通用能力来自 `ai-ai-spring-boot-starter`；
+- 前端通用请求与对话组件来自 `@ai-platform/request`、`@ai-platform/chat`；
 - 本仓不复制框架源码；
 - 框架版本由 `pom.xml` 的 `ai-platform.version` 固定。
 

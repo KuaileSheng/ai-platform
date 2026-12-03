@@ -4,7 +4,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | v0.3 |
+| 版本 | v0.4 |
 | 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
 | 关联原型 | `ai-learn-prototype/specs/states.md` |
@@ -16,6 +16,7 @@
 - 知识引用、引用原文展开、工具调用事件；
 - 检索范围：全部知识库或指定知识库；
 - 普通用户只读工具；配置管理员可使用写入/危险工具；
+- 普通用户企业范围问答，配置管理员开放式问答；
 - 写入/危险工具人工确认；
 - 会话按用户隔离。
 
@@ -48,7 +49,7 @@ Accept: text/event-stream
 
 | event | data | 说明 |
 |---|---|---|
-| `session` | `sessionId,title,expertId,expertName,model` | 会话就绪 |
+| `session` | `sessionId,title,expertId,expertName,model,scope` | 会话就绪；`scope` 为 `ENTERPRISE` / `OPEN` |
 | `delta` | `content` | 增量文本 |
 | `tool` | `callId,toolCode,toolName,level,status,message` | 工具运行状态；写入/危险工具先 `pending_confirmation` |
 | `citations` | `messageId,citations[]` | 有效引用，包含原文切片 |
@@ -75,6 +76,14 @@ DELETE /api/chat/sessions/{sessionId}
 | role | string | 输出 | USER / ASSISTANT |
 | modelName | string | 输出 | 实际模型 |
 | citations | array | 输出 | 回查后的有效引用；含 `content` 供展开 |
+| scope | string | 输出 | `ENTERPRISE`（普通用户）/ `OPEN`（配置管理员），服务端决定 |
+
+### 4.1 回答范围
+
+| 角色 | scope | 提示词规则 |
+|---|---|---|
+| 普通用户 | `ENTERPRISE` | 只回答企业系统相关问题；必须有资料或工具依据；范围外固定拒绝 |
+| 配置管理员 | `OPEN` | 可开放式回答；通用问题可用模型自身知识；企业问题仍优先资料与工具 |
 
 ## 5. 状态机
 
@@ -108,6 +117,8 @@ DELETE /api/chat/sessions/{sessionId}
 | 写入/危险工具未确认 | 不执行，等待确认 |
 | 用户取消确认 | 不执行，不变更数据 |
 | 普通用户请求写入/危险工具 | 拒绝，提示仅配置管理员可用 |
+| 普通用户询问企业范围外问题 | 固定拒绝话术，不展开回答 |
+| 普通用户企业问题无资料依据 | 说明“企业内部资料中没有找到依据” |
 
 ## 7. 数据
 

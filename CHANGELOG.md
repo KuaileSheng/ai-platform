@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
+### Changed
+
+- 前端通用请求与对话组件改为复用 `ai-platform-front` 的 `@ai-platform/request`、`@ai-platform/chat`。
+- 普通用户（demo）限制为企业问答范围，必须有资料或工具依据。
+- 配置管理员（admin）取消问答范围限制，可用模型自身知识开放式回答。
+- 对话页展示当前回答范围标签。
+
+### Added
+
+- 学习中心提示词预览支持 `ENTERPRISE` / `OPEN` 两种范围。
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

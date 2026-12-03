@@ -1,5 +1,6 @@
 package com.learn.ai.controller;
 
+import com.platform.ai.api.model.AiAnswerScope;
 import com.platform.ai.core.service.ExpertService;
 import com.platform.ai.core.service.ProfileService;
 import com.platform.ai.core.service.ProviderService;
@@ -80,11 +81,14 @@ public class LearningController {
     /**
      * 预览某个专家最终拼出的系统提示词和可用工具。
      *
-     * <p>直接复用 {@link ProfileService#resolve(Long)}，保证学习页面看到的就是对话时使用的输入。</p>
+     * <p>直接复用 {@link ProfileService#resolve(Long, AiAnswerScope)}，保证学习页面看到的就是对话时使用的输入。</p>
      */
     @PostMapping("/prompt-preview")
     public Map<String, Object> promptPreview(@RequestBody PromptPreviewRequest request) {
-        ProfileService.Profile profile = profileService.resolve(request.expertId());
+        AiAnswerScope scope = request.scope() == null || request.scope().isBlank()
+                ? AiAnswerScope.ENTERPRISE
+                : AiAnswerScope.valueOf(request.scope());
+        ProfileService.Profile profile = profileService.resolve(request.expertId(), scope);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("expert", profile.expert());
         result.put("systemPrompt", profile.systemPrompt());
@@ -163,7 +167,7 @@ public class LearningController {
         return value.substring(0, max) + "…";
     }
 
-    public record PromptPreviewRequest(Long expertId) {
+    public record PromptPreviewRequest(Long expertId, String scope) {
     }
 
     public record ToolInvokeRequest(String toolCode, Map<String, Object> args) {
