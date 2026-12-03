@@ -5,13 +5,13 @@
 ## 依赖关系
 
 ```text
-ai-learn  ──依赖──>  ai-platform-parent
-ai-learn/frontend  ──依赖──>  ai-platform-front
+apps/ai-learn  ──依赖──>  backend
+apps/ai-learn/frontend  ──依赖──>  frontend
 ```
 
 - 框架通用能力来自 `ai-ai-spring-boot-starter`；
 - 前端通用请求与对话组件来自 `@ai-platform/request`、`@ai-platform/chat`；
-- 本仓不复制框架源码；
+- 本目录不复制框架源码；
 - 框架版本由 `pom.xml` 的 `ai-platform.version` 固定。
 
 ## 本仓负责
@@ -27,14 +27,14 @@ ai-learn/frontend  ──依赖──>  ai-platform-front
 
 - 模型网关、对话编排、知识库、工具注册等通用能力；
 - 框架表迁移；
-- 原型页面（见 `ai-learn-prototype`）。
+- 原型页面（见 `prototype/`）。
 
 ## 开发前
 
 1. 读 `CLAUDE.md`；
 2. 读 `docs/specs/` 中对应 PRD/规格；
-3. 需要交互参考时看 `../ai-learn-prototype`；
-4. 框架契约见 `../ai-platform-parent/docs/contracts/README.md`。
+3. 需要交互参考时看 `../../prototype`；
+4. 框架契约见 `../../backend/docs/contracts/README.md`。
 
 ## 约束
 

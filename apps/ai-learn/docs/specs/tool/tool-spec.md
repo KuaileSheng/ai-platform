@@ -7,7 +7,7 @@
 | 版本 | v0.3 |
 | 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
-| 关联原型 | `ai-learn-prototype/specs/mock-api.md` |
+| 关联原型 | `prototype/specs/mock-api.md` |
 
 ## 2. 范围
 

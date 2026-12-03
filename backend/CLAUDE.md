@@ -1,4 +1,4 @@
-# AI Platform Parent · Claude Code 入口
+# AI Platform Backend · Claude Code 入口
 
 本文件只放 Claude Code 的工具侧约定；仓库规则以 `AGENTS.md` 为准。
 
@@ -26,17 +26,17 @@ python scripts/build-ai-context.py --task <task>
 
 ## 仓库边界
 
-- 这是框架仓，只放通用能力。
+- 这是框架后端，只放通用能力。
 - 不引入具体业务包名、业务表名、业务工具名。
-- 业务实现放在独立业务仓，例如 `ai-learn`。
-- 依赖方向只能是业务仓 → 框架仓。
+- 业务实现放在 `apps/ai-learn/`。
+- 依赖方向只能是业务 → 框架。
 
 ## 修改约定
 
 - 新能力优先做成 Starter、SPI 或可复用包。
 - 契约变化必须同步文档、`CHANGELOG.md` 和必要的 `BREAKING-CHANGES.md`。
 - 数据库迁移只维护框架自身表。
-- 不直接修改业务仓代码，除非任务明确要求。
+- 不直接修改 `apps/ai-learn/` 代码，除非任务明确要求。
 - 不执行 git 提交、推送、发布，除非用户明确要求。
 
 ## 多角色

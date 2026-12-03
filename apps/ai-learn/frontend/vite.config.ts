@@ -11,10 +11,10 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@ai-platform/request': fileURLToPath(
-          new URL('../../ai-platform-front/packages/request/src/index.ts', import.meta.url),
+          new URL('../../../frontend/packages/request/src/index.ts', import.meta.url),
         ),
         '@ai-platform/chat': fileURLToPath(
-          new URL('../../ai-platform-front/packages/chat/src/index.ts', import.meta.url),
+          new URL('../../../frontend/packages/chat/src/index.ts', import.meta.url),
         ),
       },
       dedupe: ['vue', 'ant-design-vue'],

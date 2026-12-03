@@ -7,8 +7,8 @@
 1. `AGENTS.md`；
 2. `docs/specs/README.md`；
 3. 对应功能的 PRD 与规格；
-4. 原型仓 `../ai-learn-prototype/specs/`（交互参考）；
-5. 框架契约 `../ai-platform-parent/docs/contracts/README.md`。
+4. 原型目录 `../../prototype/specs/`（交互参考）；
+5. 框架契约 `../../backend/docs/contracts/README.md`。
 
 ## 当前结构
 

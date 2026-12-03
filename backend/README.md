@@ -1,23 +1,25 @@
-# AI Platform Parent
+# AI Platform Backend
 
-可复用的企业 AI 应用框架仓，目标是为 Java/Spring + Vue 业务项目提供统一的 AI 能力底座。
+可复用的企业 AI 应用框架后端，目标是为 Java/Spring + Vue 业务项目提供统一的 AI 能力底座。
 
 ## 定位
 
-- 框架仓只放通用能力，不放具体业务规则。
-- 业务项目独立建仓，通过版本化依赖使用本框架。
-- 依赖方向单向：业务仓 → 框架仓，框架仓不依赖任何业务仓。
+- 框架目录只放通用能力，不放具体业务规则。
+- 业务实现放在 Monorepo 的 `apps/ai-learn/`，通过 Starter 使用本框架。
+- 依赖方向单向：业务 → 框架，框架不依赖任何业务。
 
-## 两个仓库
+## Monorepo 组件
 
-| 仓库 | 职责 |
+| 目录 | 职责 |
 |---|---|
-| `ai-platform-parent` | 通用 AI 能力、基础 Starter、前端复用包、生成器、Skills、契约与测试套件 |
-| `ai-learn` | 第一个业务垂直切片：知识库 + 对话 + 业务工具 |
+| `backend/` | 通用 AI 能力、基础 Starter、生成器、Skills、契约与测试套件 |
+| `frontend/` | 通用请求、SSE、消息与引用组件 |
+| `apps/ai-learn/` | 第一个业务垂直切片：知识库 + 对话 + 业务工具 |
+| `prototype/` | 交互原型、mock 与页面规格 |
 
 ## 第一个垂直切片
 
-`ai-learn` 接入后应完整跑通：
+`apps/ai-learn` 接入后应完整跑通：
 
 1. 上传文档到知识库，按段落检索并返回引用；
 2. 对话使用 SSE 流式输出；
@@ -27,7 +29,7 @@
 ## 规划中的模块
 
 ```text
-ai-platform-parent/
+backend/
 ├─ ai-platform-bom/                 # 统一依赖版本
 ├─ ai-platform-ai/
 │  ├─ ai-ai-api/                    # 契约：工具、用户上下文、DTO

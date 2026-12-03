@@ -117,7 +117,7 @@ API Key: test
 
 ## 三、代码地图
 
-> v0.3.0 起，通用 AI 能力已迁移到 `ai-platform-parent`，本仓只保留业务适配、工具、学习中心和报表实验。
+> v0.3.0 起，通用 AI 能力已迁移到 `backend/`，本目录只保留业务适配、工具、学习中心和报表实验。
 
 配套阅读笔记：[docs/READING-GUIDE.md](docs/READING-GUIDE.md)，按调用链讲一遍并给出断点和练习。
 
@@ -136,11 +136,11 @@ src/main/java/com/learn/ai
 通用能力来自框架：
 
 ```text
-ai-platform-parent/
-├── ai-ai-api                   AiTool、AiCurrentUserProvider、契约
-├── ai-ai-core                  模型、对话、知识库、工具运行时
-├── ai-ai-web                   /api/chat、/api/knowledge、/api/experts、/api/settings
-└── ai-ai-spring-boot-starter   自动装配
+backend/
+├── ai-platform-ai/ai-ai-api                   AiTool、AiCurrentUserProvider、契约
+├── ai-platform-ai/ai-ai-core                  模型、对话、知识库、工具运行时
+├── ai-platform-ai/ai-ai-web                   /api/chat、/api/knowledge、/api/experts、/api/settings
+└── ai-platform-ai/ai-ai-spring-boot-starter   自动装配
 ```
 
 生产前端：

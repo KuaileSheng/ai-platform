@@ -3,10 +3,10 @@
 ## 总体分层
 
 ```text
-业务仓（ai-learn / project-a / project-b）
+业务仓（apps/ai-learn / project-a / project-b）
         │ 依赖版本化 Starter 与前端包
         ▼
-框架仓（ai-platform-parent）
+框架（backend + frontend）
   ├─ 基础 Starter
   ├─ AI 能力（模型、对话、知识库、工具、评测）
   ├─ 前端复用包

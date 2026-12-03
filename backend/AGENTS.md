@@ -1,22 +1,24 @@
 # AI Platform 工程入口（跨工具）
 
-本仓是 AI Platform 框架仓，服务 **多仓 + 多角色 + 成熟任务流水线**。适用于 Claude Code、Codex、Cursor 等工具。
+本目录是 AI Platform Monorepo 的框架后端，服务 **多角色 + 成熟任务流水线**。适用于 Claude Code、Codex、Cursor 等工具。
 
 ## 1. 工作区与仓库地图
 
-| 仓库 | 路径 | 角色 | 职责 |
+Monorepo 根目录为 `ai-platform/`，各组件保留独立目录与版本。
+
+| 组件 | 路径 | 角色 | 职责 |
 |---|---|---|---|
-| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | 通用 AI 能力、Starter、生成器、Skills、契约与测试 |
-| `ai-platform-front` | `C:\IdeaProjects\ai-platform-front` | 框架前端仓 | 通用请求与对话组件，供业务前端复用 |
-| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | 第一个垂直切片：知识库 + 对话 + 业务工具 |
-| `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | ai-learn 的交互原型、mock、规格与截图，不作为生产实现 |
+| `backend` | 本目录 | 框架后端 | 通用 AI 能力、Starter、生成器、Skills、契约与测试 |
+| `frontend` | `../../frontend` | 框架前端 | 通用请求与对话组件，供业务前端复用 |
+| `apps/ai-learn` | `../../apps/ai-learn` | 业务仓 | 第一个垂直切片：知识库 + 对话 + 业务工具 |
+| `prototype` | `../../prototype` | 原型仓 | ai-learn 的交互原型、mock、规格与截图，不作为生产实现 |
 
 约定：
 
-- 框架仓只放通用能力，禁止出现业务包名、业务表名、业务工具名。
-- 业务仓独立提交，依赖框架版本，不复制框架源码。
-- 依赖方向：业务仓 → 框架仓。
-- 新增业务仓时，必须同步更新 `docs/ai/workspace-state.md`。
+- 框架目录只放通用能力，禁止出现业务包名、业务表名、业务工具名。
+- 业务仓依赖框架，不复制框架源码。
+- 依赖方向：业务仓 → 框架。
+- 组件边界不变，但提交统一在 Monorepo 根进行；只改自己负责的路径。
 
 ## 2. 推荐阅读顺序
 

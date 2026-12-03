@@ -7,7 +7,7 @@
 | 版本 | v0.5 |
 | 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
-| 关联原型 | `ai-learn-prototype/specs/states.md` |
+| 关联原型 | `prototype/specs/states.md` |
 
 ## 2. 范围
 

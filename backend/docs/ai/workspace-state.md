@@ -4,12 +4,12 @@
 
 ## 仓库
 
-| 仓库 | 路径 | 角色 | 当前分支 | 版本/状态 |
+| 组件 | 路径 | 角色 | 当前分支 | 版本/状态 |
 |---|---|---|---|---|
-| `ai-platform-parent` | `C:\IdeaProjects\ai-platform-parent` | 框架仓 | `main` | `0.7.0` |
-| `ai-platform-front` | `C:\IdeaProjects\ai-platform-front` | 框架前端仓 | `main` | `0.1.0` |
-| `ai-learn` | `C:\IdeaProjects\ai-learn` | 业务仓 | `main` | `ai-learn-v0.6.2` |
-| `ai-learn-prototype` | `C:\IdeaProjects\ai-learn-prototype` | 原型仓 | `main` | `proto-v0.3.0` |
+| `backend` | `backend/` | 框架后端 | `main` | `0.7.1` |
+| `frontend` | `frontend/` | 框架前端 | `main` | `front-v0.2.0` |
+| `apps/ai-learn` | `apps/ai-learn/` | 业务仓 | `main` | `ai-learn-v0.6.2` |
+| `prototype` | `prototype/` | 原型仓 | `main` | `proto-v0.3.0` |
 
 ## 本机环境
 
@@ -24,13 +24,14 @@
 
 ## 当前任务
 
-- 框架 `v0.6.0`：按角色区分企业受限 / 开放回答范围；
-- 框架前端 `v0.1.0`：抽出 `@ai-platform/request`、`@ai-platform/chat`；
-- `ai-learn` `v0.6.0`：复用框架前端包，并接入角色化回答范围；
+- 框架后端 `v0.7.1`：回答范围、联网检索与学习中心同步；
+- 框架前端 `front-v0.2.0`：联网来源展示；
+- `apps/ai-learn` `ai-learn-v0.6.2`：对话、知识库、工具确认、本仓速学；
+- Monorepo：四组件已通过 `git subtree` 合并，构建与路径已适配；
 - 下一步：CI 接入、更多可复用前端能力。
 
 ## 维护规则
 
 - 任务分析开始前读本文件；
-- 切换分支、新建业务仓、任务收尾时更新；
-- 框架仓与业务仓分别提交，禁止混提。
+- 切换分支、新建组件、任务收尾时更新；
+- 组件边界不变；提交统一在 Monorepo 根进行，只改自己负责的路径。

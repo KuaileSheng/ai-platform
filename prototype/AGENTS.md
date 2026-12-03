@@ -7,7 +7,7 @@
 1. 本文件；
 2. `CLAUDE-PROTOTYPE.md`；
 3. `specs/` 下的原型契约；
-4. 需要时参考框架仓 `C:\IdeaProjects\ai-platform-parent\CLAUDE-PROTOTYPE.md`。
+4. 需要时参考框架目录 `../backend/CLAUDE-PROTOTYPE.md`。
 
 ## 边界
 
@@ -23,7 +23,7 @@
 统一使用 `prototype` 任务：
 
 ```bash
-cd C:\IdeaProjects\ai-platform-parent
+cd ../backend
 python scripts/build-ai-context.py --task prototype
 ```
 

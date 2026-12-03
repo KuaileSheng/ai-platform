@@ -11,7 +11,7 @@
 ## 任务开始前
 
 ```bash
-cd C:\IdeaProjects\ai-platform-parent
+cd ../backend
 python scripts/build-ai-context.py --task prototype
 ```
 

@@ -32,8 +32,12 @@ python scripts/build-ai-context.py --task framework-backend
 ## 4. 后端（模块建立后）
 
 ```bash
-cd ai-platform-parent
-mvn -q -DskipTests compile
+# 从 Monorepo 根执行
+mvn -q -f backend/pom.xml -DskipTests compile
+mvn -q -f backend/pom.xml test
+
+# 或者
+cd backend
 mvn -q test
 ```
 

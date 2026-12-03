@@ -10,7 +10,7 @@
 | 研发负责人 | 待定 |
 | 评审人 | 待定 |
 | 创建日期 | 2026-12-03 |
-| 关联原型 | `ai-learn-prototype` `proto-v0.1.2` |
+| 关联原型 | `prototype/` `proto-v0.1.2` |
 | 关联规格 | `docs/specs/chat`、`knowledge`、`tool`、`acceptance` |
 
 ### 变更记录
@@ -254,10 +254,10 @@
 
 ## 9. 接口与依赖
 
-- 框架：`ai-platform-parent` `v0.3.x`；
+- 框架：`backend/` `v0.3.x`；
 - 模型：OpenAI 兼容 / Anthropic；
 - 数据库：PostgreSQL；
-- 原型：`ai-learn-prototype`。
+- 原型：`prototype/`。
 
 ## 10. AI 专项
 
