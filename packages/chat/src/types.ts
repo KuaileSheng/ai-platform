@@ -5,6 +5,15 @@ export interface AiCitation {
   content?: string;
 }
 
+export interface AiWebCitation {
+  id: string;
+  title: string;
+  url: string;
+  snippet?: string;
+  publishedAt?: string;
+  site?: string;
+}
+
 export interface AiToolEvent {
   callId: number;
   toolCode: string;
@@ -19,5 +28,6 @@ export interface AiChatMessage {
   role: 'user' | 'assistant';
   content: string;
   citations?: AiCitation[];
+  webCitations?: AiWebCitation[];
   tools?: AiToolEvent[];
 }

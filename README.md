@@ -7,7 +7,7 @@
 | 包 | 职责 |
 |---|---|
 | `@ai-platform/request` | 统一请求、SSE、Token、401 处理 |
-| `@ai-platform/chat` | 对话消息、引用、工具确认、输入框 |
+| `@ai-platform/chat` | 对话消息、知识引用、联网来源、工具确认、输入框 |
 
 ## 使用
 

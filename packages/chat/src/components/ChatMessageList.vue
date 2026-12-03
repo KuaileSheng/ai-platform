@@ -35,6 +35,10 @@ watch(
 function citationContent(citation: AiCitation): string {
   return citation.content || '';
 }
+
+function isSafeUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url);
+}
 </script>
 
 <template>
@@ -85,6 +89,25 @@ function citationContent(citation: AiCitation): string {
           :key="citation.id"
           class="ai-chat-citation-content"
         >{{ citationContent(citation) }}</pre>
+      </div>
+
+      <div v-if="message.webCitations?.length" class="ai-chat-meta">
+        联网来源：
+        <template v-for="citation in message.webCitations" :key="citation.id">
+          <a
+            v-if="isSafeUrl(citation.url)"
+            :href="citation.url"
+            class="ai-chat-web-citation"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            [{{ citation.id }}] {{ citation.title }}
+            <span v-if="citation.site"> · {{ citation.site }}</span>
+          </a>
+          <span v-else class="ai-chat-web-citation">
+            [{{ citation.id }}] {{ citation.title }}
+          </span>
+        </template>
       </div>
     </div>
   </div>
@@ -149,6 +172,20 @@ function citationContent(citation: AiCitation): string {
   border: 1px dashed #c9d3e6;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.ai-chat-web-citation {
+  display: inline-block;
+  margin: 4px 4px 0 0;
+  padding: 2px 8px;
+  border: 1px solid #b7d7ff;
+  border-radius: 999px;
+  color: #0958d9;
+  text-decoration: none;
+}
+
+.ai-chat-web-citation:hover {
+  background: #e6f4ff;
 }
 
 .ai-chat-citation-content {
