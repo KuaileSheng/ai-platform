@@ -9,8 +9,10 @@ import com.platform.ai.api.model.Citation;
 import com.platform.ai.api.model.Expert;
 import com.platform.ai.api.model.ModelConfig;
 import com.platform.ai.api.model.Provider;
+import com.platform.ai.api.model.WebCitation;
 import com.platform.ai.core.tool.ToolCallbackAdapter;
 import com.platform.ai.core.tool.ToolRegistry;
+import com.platform.ai.core.web.WebCitationCollector;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +46,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -65,6 +68,7 @@ public class ChatService {
     private static final int MAX_TOOL_ROUNDS = 6;
     private static final Duration CHAT_TIMEOUT = Duration.ofSeconds(180);
     private static final Pattern REFERENCE = Pattern.compile("\\[K(\\d{1,20})]");
+    private static final Pattern WEB_REFERENCE = Pattern.compile("\\[W(\\d{1,6})]");
 
     private final JdbcTemplate jdbc;
     private final ProfileService profileService;
@@ -190,6 +194,7 @@ public class ChatService {
                           String content, Long knowledgeBaseId,
                           List<ChatMessage> history, ChatEventSink sink) {
         StringBuilder buffer = new StringBuilder();
+        WebCitationCollector.open();
         try {
             List<Citation> preloaded = knowledgeService.search(
                     content, knowledgeBaseId, properties.getKnowledgeTopK());
@@ -197,16 +202,17 @@ public class ChatService {
             log.info("知识前置检索命中 {} 个片段，引用={}",
                     preloaded.size(), preloaded.stream().map(Citation::id).toList());
 
+            AtomicLong toolCallSequence = new AtomicLong();
             List<ToolCallback> callbacks = new ArrayList<>(
                     ToolCallbackAdapter.createAll(profile.tools(), toolRegistry,
                             toolConfirmationService, username,
-                            payload -> sink.event("tool", payload)));
+                            payload -> sink.event("tool", payload), toolCallSequence));
             callbacks.add(new KnowledgeToolCallback(knowledgeService, knowledgeBaseId,
                     properties.getKnowledgeTopK(),
                     // 企业范围回到用户原始问题判断相关性，防止模型换关键词带入无关资料；
                     // 开放范围保持模型自主检索。
                     scope.isOpen() ? null : content,
-                    payload -> sink.event("tool", payload)));
+                    payload -> sink.event("tool", payload), toolCallSequence));
 
             ChatModel chatModel = modelFactory.build(provider, model, callbacks, CHAT_TIMEOUT);
             log.info("开始生成 model={} provider={} 可用工具={} 历史消息={}",
@@ -243,10 +249,13 @@ public class ChatService {
                 }
             }
 
+            List<WebCitation> collectedWeb = WebCitationCollector.close();
+            List<WebCitation> validWeb = verifyWebCitations(buffer.toString(), collectedWeb);
             List<Citation> valid = verifyCitations(buffer.toString());
-            String answer = sanitize(buffer.toString(), valid);
-            log.info("回答生成完成，字数={}，有效引用={}",
-                    answer.length(), valid.stream().map(Citation::id).toList());
+            String answer = sanitize(buffer.toString(), valid, validWeb);
+            log.info("回答生成完成，字数={}，有效引用={}，联网引用={}", answer.length(),
+                    valid.stream().map(Citation::id).toList(),
+                    validWeb.stream().map(WebCitation::id).toList());
             long messageId = saveMessage(session.id(), "ASSISTANT", answer, model.modelId(), null);
             saveCitations(messageId, valid);
 
@@ -254,16 +263,23 @@ public class ChatService {
             citationEvent.put("messageId", String.valueOf(messageId));
             citationEvent.put("citations", valid);
             sink.event("citations", citationEvent);
+            if (!validWeb.isEmpty()) {
+                Map<String, Object> webEvent = new LinkedHashMap<>();
+                webEvent.put("messageId", String.valueOf(messageId));
+                webEvent.put("citations", validWeb);
+                sink.event("web_citations", webEvent);
+            }
             sink.event("replace", Map.of("content", answer));
             sink.event("done", Map.of("sessionId", String.valueOf(session.id()),
                     "messageId", String.valueOf(messageId)));
         } catch (Exception exception) {
             log.warn("生成失败, sessionId={}", session.id(), exception);
             String message = describe(exception);
-            saveMessage(session.id(), "ASSISTANT", sanitize(buffer.toString(), List.of()),
+            saveMessage(session.id(), "ASSISTANT", sanitize(buffer.toString(), List.of(), List.of()),
                     model.modelId(), message);
             sink.event("error", Map.of("message", message));
         } finally {
+            WebCitationCollector.close();
             sink.complete();
         }
     }
@@ -387,16 +403,42 @@ public class ChatService {
     }
 
     /**
+     * 只保留本轮真实出现过的 W 编号，避免模型编造联网来源。
+     */
+    private List<WebCitation> verifyWebCitations(String answer, List<WebCitation> collected) {
+        if (collected == null || collected.isEmpty()) {
+            return List.of();
+        }
+        Matcher matcher = WEB_REFERENCE.matcher(answer);
+        Set<String> ids = new LinkedHashSet<>();
+        while (matcher.find()) {
+            ids.add("W" + matcher.group(1));
+        }
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return collected.stream().filter(citation -> ids.contains(citation.id())).toList();
+    }
+
+    /**
      * 删除回答中未通过回查的引用标记，保证前端展示的编号都有真实来源。
      */
-    private String sanitize(String answer, List<Citation> citations) {
-        Set<String> valid = new LinkedHashSet<>();
-        citations.forEach(citation -> valid.add(citation.id()));
-        Matcher matcher = REFERENCE.matcher(answer);
+    private String sanitize(String answer, List<Citation> citations, List<WebCitation> webCitations) {
+        Set<String> validKnowledge = new LinkedHashSet<>();
+        citations.forEach(citation -> validKnowledge.add(citation.id()));
+        Set<String> validWeb = new LinkedHashSet<>();
+        webCitations.forEach(citation -> validWeb.add(citation.id()));
+        String result = stripInvalid(answer, REFERENCE, "K", validKnowledge);
+        return stripInvalid(result, WEB_REFERENCE, "W", validWeb);
+    }
+
+    private String stripInvalid(String answer, Pattern pattern, String prefix, Set<String> valid) {
+        Matcher matcher = pattern.matcher(answer);
         StringBuilder result = new StringBuilder();
         while (matcher.find()) {
-            String id = "K" + matcher.group(1);
-            matcher.appendReplacement(result, valid.contains(id) ? Matcher.quoteReplacement(matcher.group()) : "");
+            String id = prefix + matcher.group(1);
+            matcher.appendReplacement(result,
+                    valid.contains(id) ? Matcher.quoteReplacement(matcher.group()) : "");
         }
         matcher.appendTail(result);
         return result.toString();

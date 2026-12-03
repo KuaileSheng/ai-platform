@@ -10,6 +10,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -27,19 +28,21 @@ public class KnowledgeToolCallback implements ToolCallback {
     private final int limit;
     private final String relevanceQuery;
     private final Consumer<Map<String, Object>> eventPublisher;
-    private long callSequence;
+    private final AtomicLong callSequence;
 
     /**
      * @param relevanceQuery 判断检索结果相关性的用户原始问题；为空时用工具检索词判断
      */
     public KnowledgeToolCallback(KnowledgeService knowledgeService, Long knowledgeBaseId, int limit,
                                  String relevanceQuery,
-                                 Consumer<Map<String, Object>> eventPublisher) {
+                                 Consumer<Map<String, Object>> eventPublisher,
+                                 AtomicLong callSequence) {
         this.knowledgeService = knowledgeService;
         this.knowledgeBaseId = knowledgeBaseId;
         this.limit = limit;
         this.relevanceQuery = relevanceQuery;
         this.eventPublisher = eventPublisher;
+        this.callSequence = callSequence;
     }
 
     /**
@@ -61,7 +64,7 @@ public class KnowledgeToolCallback implements ToolCallback {
      */
     @Override
     public String call(String toolInput) {
-        long callId = ++callSequence;
+        long callId = callSequence.incrementAndGet();
         publish(callId, "running", null);
         try {
             @SuppressWarnings("unchecked")

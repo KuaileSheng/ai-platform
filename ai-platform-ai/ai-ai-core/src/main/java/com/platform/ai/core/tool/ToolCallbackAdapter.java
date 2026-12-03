@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -36,18 +37,20 @@ public final class ToolCallbackAdapter implements ToolCallback {
     private final ToolConfirmationService confirmationService;
     private final String username;
     private final Consumer<Map<String, Object>> eventPublisher;
-    private long callSequence;
+    private final AtomicLong callSequence;
 
     private ToolCallbackAdapter(ToolDef tool, String exposedName, ToolRegistry registry,
                                 ToolConfirmationService confirmationService,
                                 String username,
-                                Consumer<Map<String, Object>> eventPublisher) {
+                                Consumer<Map<String, Object>> eventPublisher,
+                                AtomicLong callSequence) {
         this.tool = tool;
         this.exposedName = exposedName;
         this.registry = registry;
         this.confirmationService = confirmationService;
         this.username = username;
         this.eventPublisher = eventPublisher;
+        this.callSequence = callSequence;
     }
 
     /**
@@ -57,6 +60,18 @@ public final class ToolCallbackAdapter implements ToolCallback {
                                                ToolConfirmationService confirmationService,
                                                String username,
                                                Consumer<Map<String, Object>> eventPublisher) {
+        return createAll(tools, registry, confirmationService, username, eventPublisher,
+                new AtomicLong());
+    }
+
+    /**
+     * 同一轮对话内共享调用序号，避免多个工具各自从 1 开始导致前端事件 ID 冲突。
+     */
+    public static List<ToolCallback> createAll(List<ToolDef> tools, ToolRegistry registry,
+                                               ToolConfirmationService confirmationService,
+                                               String username,
+                                               Consumer<Map<String, Object>> eventPublisher,
+                                               AtomicLong callSequence) {
         List<ToolCallback> callbacks = new ArrayList<>();
         Set<String> usedNames = new HashSet<>();
         for (ToolDef tool : tools) {
@@ -67,7 +82,7 @@ public final class ToolCallbackAdapter implements ToolCallback {
                 name = base + "_" + suffix++;
             }
             callbacks.add(new ToolCallbackAdapter(tool, name, registry, confirmationService,
-                    username, eventPublisher));
+                    username, eventPublisher, callSequence));
         }
         return callbacks;
     }
@@ -89,10 +104,15 @@ public final class ToolCallbackAdapter implements ToolCallback {
      */
     @Override
     public String call(String toolInput) {
-        long callId = ++callSequence;
+        long callId = callSequence.incrementAndGet();
         publish(callId, "running", null, null);
         Map<String, Object> arguments = parse(toolInput);
-        log.info("工具开始 code={} level={} 参数={}", tool.code(), tool.level(), arguments);
+        // 外部工具的参数可能包含个人信息，不写入日志。
+        if (registry.externalCodes().contains(tool.code())) {
+            log.info("工具开始 code={} level={} 外部工具参数已隐去", tool.code(), tool.level());
+        } else {
+            log.info("工具开始 code={} level={} 参数={}", tool.code(), tool.level(), arguments);
+        }
         if (tool.level() != AiToolLevel.READ) {
             String confirmationId = confirmationService.request(tool.code(), tool.name(),
                     tool.level(), arguments, username);

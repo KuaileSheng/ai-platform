@@ -4,6 +4,28 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- 新增 `AiWebSearchProvider` 联网检索 SPI 与 `web_search` 工具。
+- 内置博查（bocha）与本地 mock 供应商，默认关闭。
+- 新增 `AiTool.external()`，企业范围不暴露外部工具。
+- 新增 `web_citations` SSE 事件与 `WebCitation` 契约。
+- 检索词外发前脱敏手机号、邮箱、身份证号。
+- 外部工具参数不写入日志，避免个人信息落盘。
+- 增加联网检索与脱敏单元测试。
+
+### Changed
+
+- `ToolRegistry.listEnabled` 只返回代码中真实存在的工具，避免关闭后残留数据库记录。
+- `ProfileService` 按回答范围过滤外部工具。
+- 回答清洗同时校验 `[K数字]` 和 `[W数字]`。
+
+### Fixed
+
+- 同一轮多个工具共享 `callId` 序号，避免前端把 `web_search` 误判为 `current_time` 的更新。
+
 ## [0.6.1] - 2026-12-03
 
 ### Fixed

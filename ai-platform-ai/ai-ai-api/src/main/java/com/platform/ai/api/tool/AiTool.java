@@ -33,6 +33,18 @@ public interface AiTool {
     }
 
     /**
+     * 是否访问企业外部资源。
+     *
+     * <p>联网搜索、外部网页抓取等工具即使只读，也不应在企业受限范围暴露，
+     * 避免把内部问题带到外部服务。</p>
+     *
+     * @return true 表示外部工具
+     */
+    default boolean external() {
+        return false;
+    }
+
+    /**
      * 执行工具并返回 JSON 字符串。
      */
     String execute(Map<String, Object> arguments) throws Exception;

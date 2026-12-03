@@ -14,6 +14,8 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 代码注册的工具中心。
@@ -78,7 +80,19 @@ public class ToolRegistry implements ApplicationRunner {
                         """,
                 (rs, rowNum) -> new ToolDef(rs.getString("tool_code"), rs.getString("tool_name"),
                         rs.getString("description"), rs.getString("schema_json"),
-                        AiToolLevel.valueOf(rs.getString("level"))));
+                        AiToolLevel.valueOf(rs.getString("level"))))
+                // 关闭某个工具后数据库可能还留着旧记录，只暴露代码里真实存在的工具。
+                .stream().filter(tool -> beans.containsKey(tool.code())).toList();
+    }
+
+    /**
+     * 代码定义的外部工具编码；企业受限范围不暴露这些工具。
+     */
+    public Set<String> externalCodes() {
+        return beans.values().stream()
+                .filter(AiTool::external)
+                .map(AiTool::code)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     /**
