@@ -108,6 +108,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (/修改|状态/iu.test(question)) {
+    toolResponse(res, 'update_order_status', {
+      orderNo: 'SO-2026-001',
+      status: '已完工',
+    });
+    return;
+  }
   if (/几点|时间|time/iu.test(question)) {
     toolResponse(res, 'current_time', {});
     return;

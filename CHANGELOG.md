@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-03
+
+### Changed
+
+- Mock 模型支持触发 `update_order_status` 写入工具，便于联调确认流程。
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
