@@ -17,11 +17,11 @@ docs/specs/
 
 | 文档 | 状态 |
 |---|---|
-| `prd/20261203-ai-learn-vertical-slice.md` | 已确认 v0.2 |
-| `chat/chat-spec.md` | 已确认 v0.2 |
-| `knowledge/knowledge-spec.md` | 已确认 v0.2 |
-| `tool/tool-spec.md` | 已确认 v0.2 |
-| `acceptance/vertical-slice-acceptance.md` | 已确认 v0.2 |
+| `prd/20261203-ai-learn-vertical-slice.md` | 已确认 v0.3 |
+| `chat/chat-spec.md` | 已确认 v0.3 |
+| `knowledge/knowledge-spec.md` | 已确认 v0.3 |
+| `tool/tool-spec.md` | 已确认 v0.3 |
+| `acceptance/vertical-slice-acceptance.md` | 已确认 v0.3 |
 
 ## 约束
 

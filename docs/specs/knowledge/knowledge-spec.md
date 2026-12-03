@@ -4,7 +4,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | v0.2 |
+| 版本 | v0.3 |
 | 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
 | 关联原型 | `ai-learn-prototype/specs/pages.md` |
@@ -22,14 +22,16 @@
 ## 3. 接口
 
 ```text
-GET    /api/knowledge/bases
-POST   /api/knowledge/bases
-GET    /api/knowledge/bases/{baseId}/documents
-POST   /api/knowledge/bases/{baseId}/upload
-DELETE /api/knowledge/documents/{id}
-GET    /api/knowledge/documents/{id}/chunks
-POST   /api/knowledge/search
+GET    /api/knowledge/bases                      普通用户 / 配置管理员
+POST   /api/knowledge/bases                      配置管理员
+GET    /api/knowledge/bases/{baseId}/documents   普通用户 / 配置管理员
+POST   /api/knowledge/bases/{baseId}/upload      配置管理员
+DELETE /api/knowledge/documents/{id}             配置管理员
+GET    /api/knowledge/documents/{id}/chunks      普通用户 / 配置管理员
+POST   /api/knowledge/search                     普通用户 / 配置管理员
 ```
+
+无权限返回 `403` 和“仅配置管理员可执行该操作”。
 
 上传：
 
