@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -38,10 +39,14 @@ public class KnowledgeService {
      *
      * @return 文档主键
      */
-    @Transactional
     public long upload(String title, String fileName, byte[] bytes) {
+        return upload(null, title, fileName, bytes);
+    }
+
+    @Transactional
+    public long upload(Long baseId, String title, String fileName, byte[] bytes) {
         List<KnowledgeParser.ParsedChunk> chunks = parser.parse(bytes, fileName);
-        long baseId = defaultBaseId();
+        long resolvedBaseId = baseId == null ? defaultBaseId() : requireBase(baseId);
         String safeTitle = blankToDefault(title, fileName);
         if (safeTitle.length() > 255) {
             safeTitle = safeTitle.substring(0, 255);
@@ -50,7 +55,7 @@ public class KnowledgeService {
                         insert into ai_knowledge_document (base_id, title, file_name)
                         values (?, ?, ?) returning id
                         """, Long.class,
-                baseId, safeTitle, fileName);
+                resolvedBaseId, safeTitle, fileName);
         int chunkNo = 0;
         for (KnowledgeParser.ParsedChunk chunk : chunks) {
             String searchText = safeTitle + "\n" + chunk.sectionPath() + "\n" + chunk.content();
@@ -65,14 +70,48 @@ public class KnowledgeService {
         return documentId;
     }
 
-    public List<Map<String, Object>> listDocuments() {
+    public List<Map<String, Object>> listBases() {
         return jdbc.queryForList("""
-                select d.id, d.title, d.file_name, d.created_at,
+                select b.id, b.name, b.default_flag,
+                       (select count(*) from ai_knowledge_document d
+                         where d.base_id = b.id and d.status = 1) as document_count
+                from ai_knowledge_base b
+                order by b.default_flag desc, b.id
+                """);
+    }
+
+    @Transactional
+    public long createBase(String name) {
+        String safeName = blankToDefault(name, "");
+        if (safeName.isEmpty()) {
+            throw new IllegalArgumentException("知识库名称不能为空");
+        }
+        Integer exists = jdbc.queryForObject(
+                "select count(*) from ai_knowledge_base where name = ?", Integer.class, safeName);
+        if (exists != null && exists > 0) {
+            throw new IllegalArgumentException("知识库名称已存在：" + safeName);
+        }
+        Long id = jdbc.queryForObject(
+                "insert into ai_knowledge_base (name, default_flag) values (?, false) returning id",
+                Long.class, safeName);
+        return id == null ? 0L : id;
+    }
+
+    public List<Map<String, Object>> listDocuments() {
+        return listDocuments(null);
+    }
+
+    public List<Map<String, Object>> listDocuments(Long baseId) {
+        String sql = """
+                select d.id, d.base_id, d.title, d.file_name, d.created_at,
                        (select count(*) from ai_knowledge_chunk c where c.document_id = d.id) as chunk_count
                 from ai_knowledge_document d
                 where d.status = 1
-                order by d.id desc
-                """);
+                """;
+        if (baseId == null) {
+            return jdbc.queryForList(sql + " order by d.id desc");
+        }
+        return jdbc.queryForList(sql + " and d.base_id = ? order by d.id desc", baseId);
     }
 
     public void deleteDocument(long id) {
@@ -96,27 +135,42 @@ public class KnowledgeService {
      * @param limit 最多返回条数，内部限制在 8 条以内
      */
     public List<Citation> search(String query, int limit) {
+        return search(query, null, limit);
+    }
+
+    public List<Citation> search(String query, Long baseId, int limit) {
         String tsQuery = KnowledgeTokens.tsQuery(query);
         if (tsQuery == null || tsQuery.isBlank()) {
             return List.of();
         }
         String like = "%" + escapeLike(query.trim()) + "%";
-        List<Citation> citations = jdbc.query("""
+        String baseFilter = baseId == null ? "" : " and d.base_id = ?";
+        String sql = """
                         select c.id, c.document_id, d.title, c.section_path, c.content
                         from ai_knowledge_chunk c
                         join ai_knowledge_document d on d.id = c.document_id and d.status = 1
-                        where to_tsvector('simple', c.search_tokens) @@ to_tsquery('simple', ?)
-                           or c.search_text ilike ? escape '!'
+                        where (to_tsvector('simple', c.search_tokens) @@ to_tsquery('simple', ?)
+                           or c.search_text ilike ? escape '!')
+                        """ + baseFilter + """
                         order by ts_rank_cd(to_tsvector('simple', c.search_tokens), to_tsquery('simple', ?)) desc,
                                  c.id
                         limit ?
-                        """,
+                        """;
+        List<Object> args = new ArrayList<>();
+        args.add(tsQuery);
+        args.add(like);
+        if (baseId != null) {
+            args.add(baseId);
+        }
+        args.add(tsQuery);
+        args.add(Math.max(1, Math.min(limit, 8)));
+        List<Citation> citations = jdbc.query(sql,
                 (rs, rowNum) -> new Citation("K" + rs.getLong("id"), rs.getLong("id"),
                         rs.getLong("document_id"), rs.getString("title"),
                         rs.getString("section_path"), rs.getString("content")),
-                tsQuery, like, tsQuery, Math.max(1, Math.min(limit, 8)));
-        log.info("知识检索 query={} tsQuery={} 命中={} 引用={}",
-                query, tsQuery, citations.size(), citations.stream().map(Citation::id).toList());
+                args.toArray());
+        log.info("知识检索 query={} baseId={} tsQuery={} 命中={} 引用={}",
+                query, baseId, tsQuery, citations.size(), citations.stream().map(Citation::id).toList());
         return citations;
     }
 
@@ -138,6 +192,15 @@ public class KnowledgeService {
                         rs.getLong("document_id"), rs.getString("title"),
                         rs.getString("section_path"), rs.getString("content")),
                 chunkIds.toArray());
+    }
+
+    public long requireBase(long baseId) {
+        Integer exists = jdbc.queryForObject(
+                "select count(*) from ai_knowledge_base where id = ?", Integer.class, baseId);
+        if (exists == null || exists == 0) {
+            throw new IllegalArgumentException("知识库不存在：" + baseId);
+        }
+        return baseId;
     }
 
     public long defaultBaseId() {

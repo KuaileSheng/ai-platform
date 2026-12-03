@@ -30,13 +30,11 @@ public class ExpertController {
 
     @GetMapping
     public List<Expert> list() {
-        adminGuard.requireAdministrator();
         return expertService.list();
     }
 
     @GetMapping("/{id}")
     public Expert get(@PathVariable long id) {
-        adminGuard.requireAdministrator();
         return expertService.get(id);
     }
 

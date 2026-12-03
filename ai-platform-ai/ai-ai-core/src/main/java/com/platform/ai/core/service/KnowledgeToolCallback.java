@@ -23,13 +23,15 @@ public class KnowledgeToolCallback implements ToolCallback {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final KnowledgeService knowledgeService;
+    private final Long knowledgeBaseId;
     private final int limit;
     private final Consumer<Map<String, Object>> eventPublisher;
     private long callSequence;
 
-    public KnowledgeToolCallback(KnowledgeService knowledgeService, int limit,
+    public KnowledgeToolCallback(KnowledgeService knowledgeService, Long knowledgeBaseId, int limit,
                                  Consumer<Map<String, Object>> eventPublisher) {
         this.knowledgeService = knowledgeService;
+        this.knowledgeBaseId = knowledgeBaseId;
         this.limit = limit;
         this.eventPublisher = eventPublisher;
     }
@@ -59,7 +61,7 @@ public class KnowledgeToolCallback implements ToolCallback {
             @SuppressWarnings("unchecked")
             Map<String, Object> input = JSON.readValue(toolInput, Map.class);
             String query = String.valueOf(input.getOrDefault("query", ""));
-            List<Citation> citations = knowledgeService.search(query, limit);
+            List<Citation> citations = knowledgeService.search(query, knowledgeBaseId, limit);
             log.info("知识工具检索 query={} 命中={} 引用={}",
                     query, citations.size(), citations.stream().map(Citation::id).toList());
             publish(callId, "success", "命中 " + citations.size() + " 个片段");

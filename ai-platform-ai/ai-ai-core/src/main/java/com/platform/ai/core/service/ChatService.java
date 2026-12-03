@@ -1,5 +1,6 @@
 package com.platform.ai.core.service;
 
+import com.platform.ai.api.AiCurrentUserProvider;
 import com.platform.ai.core.config.AiPlatformProperties;
 import com.platform.ai.api.model.ChatMessage;
 import com.platform.ai.api.model.ChatRequest;
@@ -71,18 +72,25 @@ public class ChatService {
     private final ChatModelFactory modelFactory;
     private final ToolRegistry toolRegistry;
     private final KnowledgeService knowledgeService;
+    private final ToolConfirmationService toolConfirmationService;
+    private final AiCurrentUserProvider currentUserProvider;
     private final AiPlatformProperties properties;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     public ChatService(JdbcTemplate jdbc, ProfileService profileService, ProviderService providerService,
                        ChatModelFactory modelFactory, ToolRegistry toolRegistry,
-                       KnowledgeService knowledgeService, AiPlatformProperties properties) {
+                       KnowledgeService knowledgeService,
+                       ToolConfirmationService toolConfirmationService,
+                       AiCurrentUserProvider currentUserProvider,
+                       AiPlatformProperties properties) {
         this.jdbc = jdbc;
         this.profileService = profileService;
         this.providerService = providerService;
         this.modelFactory = modelFactory;
         this.toolRegistry = toolRegistry;
         this.knowledgeService = knowledgeService;
+        this.toolConfirmationService = toolConfirmationService;
+        this.currentUserProvider = currentUserProvider;
         this.properties = properties;
     }
 
@@ -134,7 +142,7 @@ public class ChatService {
         sink.event("session", sessionEvent);
 
         executor.execute(() -> generate(username, session, profile, provider, model,
-                content, history, sink));
+                content, request.knowledgeBaseId(), history, sink));
     }
 
     /**
@@ -178,20 +186,21 @@ public class ChatService {
      * 重新回查引用，避免模型编造或文档刚被删除时留下不可追溯的链接。</p>
      */
     private void generate(String username, ChatSession session, ProfileService.Profile profile,
-                          Provider provider, ModelConfig model, String content,
+                          Provider provider, ModelConfig model, String content, Long knowledgeBaseId,
                           List<ChatMessage> history, ChatEventSink sink) {
         StringBuilder buffer = new StringBuilder();
         try {
             List<Citation> preloaded = knowledgeService.search(
-                    content, properties.getKnowledgeTopK());
+                    content, knowledgeBaseId, properties.getKnowledgeTopK());
             String knowledgeText = formatKnowledge(preloaded);
             log.info("知识前置检索命中 {} 个片段，引用={}",
                     preloaded.size(), preloaded.stream().map(Citation::id).toList());
 
             List<ToolCallback> callbacks = new ArrayList<>(
                     ToolCallbackAdapter.createAll(profile.tools(), toolRegistry,
+                            toolConfirmationService, currentUserProvider,
                             payload -> sink.event("tool", payload)));
-            callbacks.add(new KnowledgeToolCallback(knowledgeService,
+            callbacks.add(new KnowledgeToolCallback(knowledgeService, knowledgeBaseId,
                     properties.getKnowledgeTopK(), payload -> sink.event("tool", payload)));
 
             ChatModel chatModel = modelFactory.build(provider, model, callbacks, CHAT_TIMEOUT);

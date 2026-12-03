@@ -22,6 +22,22 @@
 
 ## 变更记录
 
+### v0.5.0 - 2026-12-03
+
+#### 变更
+
+- `ChatRequest` 增加 `knowledgeBaseId`。
+- 知识库新增多库接口，旧接口保留。
+- 写入/危险工具不再直接执行，改为 `confirmationId` 确认。
+- 工具确认新增 `/api/chat/tools/{id}/confirm`。
+
+#### 升级步骤
+
+1. 前端传输 `knowledgeBaseId`；
+2. 处理 `pending_confirmation` 工具事件；
+3. 调用确认接口；
+4. 知识库页面切换到多库接口。
+
 ### v0.4.0 - 2026-12-03
 
 #### 影响范围

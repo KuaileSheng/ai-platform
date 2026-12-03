@@ -18,9 +18,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 知识库管理接口：上传、文档列表、删除、片段查看和检索测试。
+ * 知识库管理接口：多知识库、上传、文档列表、删除、片段查看和检索测试。
  *
- * <p>学习版同步解析；上传成功后文档和片段已经同时入库。</p>
+ * <p>普通用户可读；新建知识库、上传、删除要求配置管理员。</p>
  */
 @RestController
 @RequestMapping("/api/knowledge")
@@ -35,22 +35,66 @@ public class KnowledgeController {
     }
 
     /**
-     * 上传并同步解析文档；title 为空时用文件名作为标题。
+     * 知识库列表，附带每个库的文档数。
      */
-    @PostMapping("/upload")
-    public Map<String, Object> upload(@RequestParam("file") MultipartFile file,
+    @GetMapping("/bases")
+    public List<Map<String, Object>> bases() {
+        return knowledgeService.listBases();
+    }
+
+    /**
+     * 新建知识库，仅配置管理员。
+     */
+    @PostMapping("/bases")
+    public Map<String, Object> createBase(@RequestBody BaseRequest request) {
+        adminGuard.requireAdministrator();
+        long id = knowledgeService.createBase(request.name());
+        return Map.of("ok", true, "id", id);
+    }
+
+    /**
+     * 指定知识库的文档列表。
+     */
+    @GetMapping("/bases/{baseId}/documents")
+    public List<Map<String, Object>> documents(@PathVariable long baseId) {
+        return knowledgeService.listDocuments(baseId);
+    }
+
+    /**
+     * 上传到指定知识库，仅配置管理员。
+     */
+    @PostMapping("/bases/{baseId}/upload")
+    public Map<String, Object> upload(@PathVariable long baseId,
+                                      @RequestParam("file") MultipartFile file,
                                       @RequestParam(value = "title", required = false) String title)
             throws IOException {
         adminGuard.requireAdministrator();
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("请选择文件");
         }
-        long documentId = knowledgeService.upload(title, file.getOriginalFilename(), file.getBytes());
+        long documentId = knowledgeService.upload(baseId, title, file.getOriginalFilename(),
+                file.getBytes());
         return Map.of("ok", true, "documentId", documentId);
     }
 
     /**
-     * 文档列表，附带每个文档的片段数量。
+     * 兼容旧入口：上传到默认知识库。
+     */
+    @PostMapping("/upload")
+    public Map<String, Object> uploadLegacy(@RequestParam("file") MultipartFile file,
+                                            @RequestParam(value = "title", required = false) String title)
+            throws IOException {
+        adminGuard.requireAdministrator();
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("请选择文件");
+        }
+        long documentId = knowledgeService.upload(null, title, file.getOriginalFilename(),
+                file.getBytes());
+        return Map.of("ok", true, "documentId", documentId);
+    }
+
+    /**
+     * 全部文档列表，兼容旧入口。
      */
     @GetMapping("/documents")
     public List<Map<String, Object>> documents() {
@@ -77,9 +121,12 @@ public class KnowledgeController {
      */
     @PostMapping("/search")
     public List<Citation> search(@RequestBody SearchRequest request) {
-        return knowledgeService.search(request.query(), 8);
+        return knowledgeService.search(request.query(), request.baseId(), 8);
     }
 
-    public record SearchRequest(String query) {
+    public record BaseRequest(String name) {
+    }
+
+    public record SearchRequest(String query, Long baseId) {
     }
 }

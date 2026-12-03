@@ -1,6 +1,9 @@
 package com.platform.ai.core.tool;
 
+import com.platform.ai.api.AiCurrentUserProvider;
+import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.ToolDef;
+import com.platform.ai.core.service.ToolConfirmationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
@@ -31,14 +34,20 @@ public final class ToolCallbackAdapter implements ToolCallback {
     private final ToolDef tool;
     private final String exposedName;
     private final ToolRegistry registry;
+    private final ToolConfirmationService confirmationService;
+    private final AiCurrentUserProvider currentUserProvider;
     private final Consumer<Map<String, Object>> eventPublisher;
     private long callSequence;
 
     private ToolCallbackAdapter(ToolDef tool, String exposedName, ToolRegistry registry,
+                                ToolConfirmationService confirmationService,
+                                AiCurrentUserProvider currentUserProvider,
                                 Consumer<Map<String, Object>> eventPublisher) {
         this.tool = tool;
         this.exposedName = exposedName;
         this.registry = registry;
+        this.confirmationService = confirmationService;
+        this.currentUserProvider = currentUserProvider;
         this.eventPublisher = eventPublisher;
     }
 
@@ -46,6 +55,8 @@ public final class ToolCallbackAdapter implements ToolCallback {
      * 批量创建回调并处理重名：工具编码允许点号，但模型只接受字母、数字、下划线和连字符。
      */
     public static List<ToolCallback> createAll(List<ToolDef> tools, ToolRegistry registry,
+                                               ToolConfirmationService confirmationService,
+                                               AiCurrentUserProvider currentUserProvider,
                                                Consumer<Map<String, Object>> eventPublisher) {
         List<ToolCallback> callbacks = new ArrayList<>();
         Set<String> usedNames = new HashSet<>();
@@ -56,7 +67,8 @@ public final class ToolCallbackAdapter implements ToolCallback {
             while (!usedNames.add(name)) {
                 name = base + "_" + suffix++;
             }
-            callbacks.add(new ToolCallbackAdapter(tool, name, registry, eventPublisher));
+            callbacks.add(new ToolCallbackAdapter(tool, name, registry, confirmationService,
+                    currentUserProvider, eventPublisher));
         }
         return callbacks;
     }
@@ -79,15 +91,24 @@ public final class ToolCallbackAdapter implements ToolCallback {
     @Override
     public String call(String toolInput) {
         long callId = ++callSequence;
-        publish(callId, "running", null);
-        long start = System.currentTimeMillis();
+        publish(callId, "running", null, null);
         Map<String, Object> arguments = parse(toolInput);
-        log.info("工具开始 code={} 参数={}", tool.code(), arguments);
+        log.info("工具开始 code={} level={} 参数={}", tool.code(), tool.level(), arguments);
+        if (tool.level() != AiToolLevel.READ) {
+            String confirmationId = confirmationService.request(tool.code(), tool.name(),
+                    tool.level(), arguments, currentUserProvider.currentUsername());
+            publish(callId, "pending_confirmation", "需要人工确认", confirmationId);
+            return JSON.writeValueAsString(Map.of(
+                    "success", false,
+                    "errorCode", "CONFIRMATION_REQUIRED",
+                    "confirmationId", confirmationId,
+                    "message", "该工具需要人工确认后执行"));
+        }
         String result = registry.invoke(tool.code(), arguments);
         boolean success = !result.contains("\"success\":false");
         log.info("工具结束 code={} 成功={} 返回长度={}", tool.code(), success,
                 result == null ? 0 : result.length());
-        publish(callId, success ? "success" : "failed", result);
+        publish(callId, success ? "success" : "failed", result, null);
         return result;
     }
 
@@ -102,7 +123,7 @@ public final class ToolCallbackAdapter implements ToolCallback {
         }
     }
 
-    private void publish(long callId, String status, String message) {
+    private void publish(long callId, String status, String message, String confirmationId) {
         if (eventPublisher == null) {
             return;
         }
@@ -110,7 +131,11 @@ public final class ToolCallbackAdapter implements ToolCallback {
         event.put("callId", callId);
         event.put("toolCode", tool.code());
         event.put("toolName", tool.name());
+        event.put("level", tool.level().name());
         event.put("status", status);
+        if (confirmationId != null) {
+            event.put("confirmationId", confirmationId);
+        }
         if (message != null && !message.isBlank()) {
             event.put("message", message.length() > 300 ? message.substring(0, 300) : message);
         }
