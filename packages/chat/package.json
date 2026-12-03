@@ -1,0 +1,16 @@
+{
+  "name": "@ai-platform/chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./components/ChatMessageList.vue": "./src/components/ChatMessageList.vue",
+    "./components/ChatComposer.vue": "./src/components/ChatComposer.vue"
+  },
+  "types": "./src/index.ts",
+  "peerDependencies": {
+    "ant-design-vue": "^4.2.6",
+    "vue": "^3.5.0"
+  }
+}
