@@ -15,7 +15,7 @@
     <label>密码<input id="login-password" type="password" value="demo123" autocomplete="current-password"/></label>
     <button class="primary" type="submit">登录</button>
     <p id="login-error" class="error"></p>
-    <p class="hint">演示账号：demo / demo123</p>
+    <p class="hint">普通用户：demo / demo123；配置管理员：admin / admin123</p>
   </form>
 </div>
 
@@ -27,6 +27,7 @@
     </div>
     <div class="topbar-right">
       <a href="/learning.html" class="pill">学习路径</a>
+      <span id="current-role" class="pill"></span>
       <span id="current-user" class="muted"></span>
       <button id="logout-btn" class="ghost">退出</button>
     </div>
@@ -35,7 +36,7 @@
   <nav class="tabs">
     <button class="tab active" data-tab="chat">对话</button>
     <button class="tab" data-tab="knowledge">知识库</button>
-    <button class="tab" data-tab="settings">设置</button>
+    <button class="tab" data-tab="settings" data-admin-only>设置</button>
   </nav>
 
   <main>
@@ -48,6 +49,11 @@
         <div class="chat-toolbar">
           <label>专家
             <select id="expert-select"></select>
+          </label>
+          <label>知识库
+            <select id="chat-base-select">
+              <option value="">全部知识库</option>
+            </select>
           </label>
           <span id="model-label" class="pill">模型：未配置</span>
         </div>
@@ -63,6 +69,19 @@
 
     <section id="tab-knowledge" class="tab-panel hidden">
       <div class="panel">
+        <h2>知识库</h2>
+        <p class="muted">普通用户只读；配置管理员可新建知识库、上传和删除文档。</p>
+        <div class="row" data-admin-only>
+          <input id="new-base-name" placeholder="新建知识库名称"/>
+          <button id="create-base-btn" class="primary" type="button">新建知识库</button>
+        </div>
+        <div class="row">
+          <label>当前知识库
+            <select id="base-select"></select>
+          </label>
+        </div>
+      </div>
+      <div class="panel" data-admin-only>
         <h2>上传知识文档</h2>
         <p class="muted">支持 txt / md / pdf。上传后会切段并写入 PostgreSQL 全文索引。</p>
         <form id="upload-form" class="row">

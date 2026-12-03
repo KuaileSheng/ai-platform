@@ -1,8 +1,10 @@
 const state = {
   token: localStorage.getItem('ai-learn-token') || '',
   username: '',
+  role: '',
   currentSessionId: null,
   currentExpertId: null,
+  currentBaseId: null,
   streaming: false,
   stream: null,
 };
@@ -51,12 +53,18 @@ function showLogin() {
 function showApp() {
   $('login-view').classList.add('hidden');
   $('app-view').classList.remove('hidden');
+  const isAdmin = state.role === 'ADMIN';
   $('current-user').textContent = state.username;
+  $('current-role').textContent = isAdmin ? '配置管理员' : '普通用户';
+  document.querySelectorAll('[data-admin-only]').forEach((el) => {
+    el.classList.toggle('hidden', !isAdmin);
+  });
 }
 
 function logout() {
   state.token = '';
   state.username = '';
+  state.role = '';
   state.currentSessionId = null;
   localStorage.removeItem('ai-learn-token');
   showLogin();
@@ -70,8 +78,13 @@ async function boot() {
   try {
     const me = await api('/api/auth/me');
     state.username = me.username;
+    state.role = me.role || '';
     showApp();
-    await Promise.all([loadExperts(), loadProviderView(), loadDocuments()]);
+    await loadBases();
+    const adminTasks = state.role === 'ADMIN'
+      ? [loadProviderView()]
+      : [];
+    await Promise.all([loadExperts(), loadDocuments(), ...adminTasks]);
     await loadSessions();
   } catch (error) {
     toast(error.message);
@@ -99,6 +112,7 @@ $('login-form').addEventListener('submit', async (event) => {
     }
     state.token = data.token;
     state.username = data.username;
+    state.role = data.role || '';
     localStorage.setItem('ai-learn-token', state.token);
     showApp();
     await boot();
@@ -410,6 +424,33 @@ $('chat-form').addEventListener('submit', async (event) => {
         toolLines.set(key, line);
       }
       line.textContent = `工具 ${data.toolName || data.toolCode}：${data.status}${data.message ? ` · ${data.message}` : ''}`;
+      if (data.confirmationId) {
+        const confirmButton = document.createElement('button');
+        confirmButton.className = 'primary';
+        confirmButton.textContent = '确认执行';
+        const cancelButton = document.createElement('button');
+        cancelButton.className = 'ghost';
+        cancelButton.textContent = '取消';
+        const confirm = async (approved) => {
+          try {
+            const result = await api(`/api/chat/tools/${data.confirmationId}/confirm`, {
+              method: 'POST',
+              body: JSON.stringify({approved}),
+            });
+            line.textContent += approved
+              ? ` · 已执行：${result.result || ''}`
+              : ' · 已取消';
+          } catch (error) {
+            line.textContent += ` · ${error.message}`;
+          }
+          confirmButton.remove();
+          cancelButton.remove();
+        };
+        confirmButton.addEventListener('click', () => confirm(true));
+        cancelButton.addEventListener('click', () => confirm(false));
+        line.appendChild(confirmButton);
+        line.appendChild(cancelButton);
+      }
       return;
     }
     if (name === 'citations') {
@@ -444,6 +485,7 @@ $('chat-form').addEventListener('submit', async (event) => {
       body: JSON.stringify({
         sessionId: state.currentSessionId,
         expertId: state.currentExpertId,
+        knowledgeBaseId: $('chat-base-select').value || null,
         content,
       }),
     });
@@ -474,7 +516,12 @@ function renderCitations(container, citations) {
     el.className = 'citation';
     const section = citation.sectionPath ? ` > ${citation.sectionPath}` : '';
     el.textContent = `[${citation.id}] ${citation.documentTitle}${section}`;
+    const content = document.createElement('pre');
+    content.className = 'citation-content hidden';
+    content.textContent = citation.content || '';
+    el.addEventListener('click', () => content.classList.toggle('hidden'));
     container.appendChild(el);
+    container.appendChild(content);
   });
 }
 
@@ -496,7 +543,11 @@ $('upload-form').addEventListener('submit', async (event) => {
   form.append('file', file);
   form.append('title', $('upload-title').value.trim());
   try {
-    const result = await api('/api/knowledge/upload', {method: 'POST', body: form});
+    const baseId = state.currentBaseId;
+    if (!baseId) {
+      throw new Error('请先选择知识库');
+    }
+    const result = await api(`/api/knowledge/bases/${baseId}/upload`, {method: 'POST', body: form});
     $('upload-status').textContent = `已上传，文档 ID：${result.documentId}`;
     $('upload-file').value = '';
     $('upload-title').value = '';
@@ -507,9 +558,59 @@ $('upload-form').addEventListener('submit', async (event) => {
   }
 });
 
+async function loadBases() {
+  try {
+    const bases = await api('/api/knowledge/bases');
+    const baseSelect = $('base-select');
+    const chatBaseSelect = $('chat-base-select');
+    baseSelect.innerHTML = '';
+    chatBaseSelect.innerHTML = '<option value="">全部知识库</option>';
+    bases.forEach((base) => {
+      const option = document.createElement('option');
+      option.value = String(base.id);
+      option.textContent = `${base.name}（${base.document_count}）`;
+      baseSelect.appendChild(option);
+      chatBaseSelect.appendChild(option.cloneNode(true));
+    });
+    const defaultBase = bases.find((base) => base.default_flag) || bases[0];
+    if (!state.currentBaseId && defaultBase) {
+      state.currentBaseId = String(defaultBase.id);
+    }
+    if (state.currentBaseId) {
+      baseSelect.value = state.currentBaseId;
+    }
+  } catch {
+    // 未登录时由 boot 统一处理。
+  }
+}
+
+$('base-select').addEventListener('change', async (event) => {
+  state.currentBaseId = event.target.value;
+  await loadDocuments();
+});
+
+$('create-base-btn').addEventListener('click', async () => {
+  const name = $('new-base-name').value.trim();
+  if (!name) return;
+  try {
+    await api('/api/knowledge/bases', {
+      method: 'POST',
+      body: JSON.stringify({name}),
+    });
+    $('new-base-name').value = '';
+    await loadBases();
+    toast('知识库已创建');
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
 async function loadDocuments() {
   try {
-    const documents = await api('/api/knowledge/documents');
+    const baseId = state.currentBaseId;
+    const documents = await api(baseId
+      ? `/api/knowledge/bases/${baseId}/documents`
+      : '/api/knowledge/documents');
     const tbody = $('document-list');
     tbody.innerHTML = '';
     if (!documents.length) {
@@ -525,15 +626,17 @@ async function loadDocuments() {
       cells[2].textContent = doc.file_name;
       cells[3].textContent = doc.chunk_count;
       cells[4].textContent = formatTime(doc.created_at);
-      const button = document.createElement('button');
-      button.className = 'ghost';
-      button.textContent = '删除';
-      button.addEventListener('click', async () => {
-        if (!confirm('删除文档及其全部片段？')) return;
-        await api(`/api/knowledge/documents/${doc.id}`, {method: 'DELETE'});
-        await loadDocuments();
-      });
-      cells[5].appendChild(button);
+      if (state.role === 'ADMIN') {
+        const button = document.createElement('button');
+        button.className = 'ghost';
+        button.textContent = '删除';
+        button.addEventListener('click', async () => {
+          if (!confirm('删除文档及其全部片段？')) return;
+          await api(`/api/knowledge/documents/${doc.id}`, {method: 'DELETE'});
+          await loadDocuments();
+        });
+        cells[5].appendChild(button);
+      }
       tbody.appendChild(tr);
     });
   } catch {
@@ -550,7 +653,7 @@ $('search-form').addEventListener('submit', async (event) => {
   try {
     const citations = await api('/api/knowledge/search', {
       method: 'POST',
-      body: JSON.stringify({query}),
+      body: JSON.stringify({query, baseId: state.currentBaseId || null}),
     });
     if (!citations.length) {
       results.innerHTML = '<p class="muted">没有命中，试试更短的关键词或同义词。</p>';
