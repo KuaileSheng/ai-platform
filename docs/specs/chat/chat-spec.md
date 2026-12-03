@@ -4,7 +4,7 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | v0.4 |
+| 版本 | v0.5 |
 | 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
 | 关联原型 | `ai-learn-prototype/specs/states.md` |
@@ -52,7 +52,8 @@ Accept: text/event-stream
 | `session` | `sessionId,title,expertId,expertName,model,scope` | 会话就绪；`scope` 为 `ENTERPRISE` / `OPEN` |
 | `delta` | `content` | 增量文本 |
 | `tool` | `callId,toolCode,toolName,level,status,message` | 工具运行状态；写入/危险工具先 `pending_confirmation` |
-| `citations` | `messageId,citations[]` | 有效引用，包含原文切片 |
+| `citations` | `messageId,citations[]` | 有效知识引用，包含原文切片 |
+| `web_citations` | `messageId,citations[]` | 本轮实际使用的联网来源，含 `id,title,url,snippet,publishedAt,site` |
 | `replace` | `content` | 最终清洗后的完整回答 |
 | `done` | `sessionId,messageId` | 正常结束 |
 | `error` | `message` | 失败 |
@@ -84,6 +85,15 @@ DELETE /api/chat/sessions/{sessionId}
 |---|---|---|
 | 普通用户 | `ENTERPRISE` | 只回答企业系统相关问题；必须有资料或工具依据；范围外固定拒绝 |
 | 配置管理员 | `OPEN` | 可开放式回答；通用问题可用模型自身知识；企业问题仍优先资料与工具 |
+
+### 4.2 联网检索
+
+- 由 `ai.platform.web-search.enabled=true` 开启，默认关闭；
+- 仅 `OPEN` 范围暴露 `web_search` 工具；
+- 供应商：`bocha`（生产）/ `mock`（本地联调）；
+- 回答使用 `[W数字]` 引用，服务端按本轮真实检索结果清洗；
+- 检索失败不阻断对话，工具返回 `success=false`；
+- `web_citations` 只在存在有效联网引用时下发。
 
 ## 5. 状态机
 

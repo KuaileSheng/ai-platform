@@ -131,7 +131,37 @@ Then 仍优先依据知识库和工具
 And 回答中的引用可回查
 ```
 
-## 10. 边界
+## 10. 联网检索
+
+```text
+Given AI_WEB_SEARCH_ENABLED=false
+When admin 询问“杭州天气”
+Then 不暴露 web_search
+And 只能使用模型自身知识回答
+
+Given AI_WEB_SEARCH_ENABLED=true、AI_WEB_SEARCH_PROVIDER=mock
+When admin 询问“杭州天气”
+Then 可触发 web_search 工具
+And 回答中的 [W1] 对应 web_citations 返回的来源
+And 点击来源可打开 URL
+
+Given 联网检索已开启
+When demo 登录并提问
+Then 不暴露 web_search
+And 企业范围规则不变
+
+Given 检索词包含手机号或邮箱
+When 调用 web_search
+Then 外发检索词中的个人信息替换为占位符
+And 工具结果正常返回
+
+Given 模型输出 [W99]
+When 服务端清洗回答
+Then [W99] 被删除
+And web_citations 只包含真实结果
+```
+
+## 11. 边界
 
 - 问题 4001 字：拒绝；
 - 文件 >10MB：拒绝；

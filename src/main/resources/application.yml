@@ -50,6 +50,16 @@ ai:
     model: ${AI_MODEL:gpt-4o-mini}
     max-output-tokens: ${AI_MAX_OUTPUT_TOKENS:2048}
     knowledge-top-k: ${AI_KNOWLEDGE_TOP_K:5}
+    # 联网搜索默认关闭；开启后仅配置管理员（OPEN 范围）可用。
+    # 本地联调可设 AI_WEB_SEARCH_ENABLED=true、AI_WEB_SEARCH_PROVIDER=mock。
+    web-search:
+      enabled: ${AI_WEB_SEARCH_ENABLED:false}
+      provider: ${AI_WEB_SEARCH_PROVIDER:bocha}
+      api-key: ${AI_WEB_SEARCH_API_KEY:}
+      base-url: ${AI_WEB_SEARCH_BASE_URL:https://api.bochaai.com}
+      max-results: ${AI_WEB_SEARCH_MAX_RESULTS:5}
+      timeout: ${AI_WEB_SEARCH_TIMEOUT:8s}
+      freshness: ${AI_WEB_SEARCH_FRESHNESS:noLimit}
 
 # 报表缓存实验台：outbox + 增量消费者 + 日聚合底稿。
 report-lab:

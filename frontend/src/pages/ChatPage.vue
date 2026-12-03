@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ChatComposer, ChatMessageList } from '@ai-platform/chat';
-import type { AiChatMessage, AiCitation, AiToolEvent } from '@ai-platform/chat';
+import type {
+  AiChatMessage,
+  AiCitation,
+  AiToolEvent,
+  AiWebCitation,
+} from '@ai-platform/chat';
 import { Button, Select, Tag } from 'ant-design-vue';
 import { computed, onMounted, ref } from 'vue';
 
@@ -109,6 +114,8 @@ async function send(): Promise<void> {
           assistant.content = String(data.content || '');
         } else if (event.name === 'citations') {
           assistant.citations = (data.citations as AiCitation[]) || [];
+        } else if (event.name === 'web_citations') {
+          assistant.webCitations = (data.citations as AiWebCitation[]) || [];
         } else if (event.name === 'tool') {
           const tool = data as unknown as AiToolEvent;
           assistant.tools = [...(assistant.tools || [])];
