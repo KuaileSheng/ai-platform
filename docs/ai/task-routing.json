@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "profiles": {
+    "framework-backend": {
+      "summary": "框架 Java 模块、Starter、自动装配。",
+      "required": [
+        "AGENTS.md",
+        "CLAUDE-BACKEND.md",
+        "docs/contracts/README.md",
+        "docs/ai/runbook.md"
+      ],
+      "verify": [
+        "mvn -q -DskipTests compile",
+        "mvn -q test",
+        "契约变化已同步文档与 CHANGELOG"
+      ]
+    },
+    "framework-frontend": {
+      "summary": "Vue 复用包、页面、SSE 组件。",
+      "required": [
+        "AGENTS.md",
+        "CLAUDE-FRONTEND.md",
+        "docs/contracts/README.md",
+        "docs/ai/runbook.md"
+      ],
+      "verify": [
+        "pnpm typecheck",
+        "pnpm test",
+        "包导出与类型声明完整"
+      ]
+    },
+    "ai-capability": {
+      "summary": "模型网关、Prompt、Tool、RAG、Eval、Guardrail。",
+      "required": [
+        "AGENTS.md",
+        "CLAUDE-AI.md",
+        "CLAUDE-BACKEND.md",
+        "SECURITY.md",
+        "docs/contracts/README.md"
+      ],
+      "verify": [
+        "模型调用使用 Mock",
+        "工具鉴权、审计、危险操作确认",
+        "评测或最小验证用例",
+        "不输出密钥和未脱敏数据"
+      ]
+    },
+    "db-migration": {
+      "summary": "框架表、索引、迁移脚本。",
+      "required": [
+        "AGENTS.md",
+        "CLAUDE-BACKEND.md",
+        "docs/contracts/README.md",
+        "docs/ai/runbook.md"
+      ],
+      "verify": [
+        "迁移幂等",
+        "已执行脚本未修改",
+        "索引与约束符合契约",
+        "框架表与业务表分离"
+      ]
+    },
+    "business-integration": {
+      "summary": "业务仓接入框架、SPI 实现、示例验证。",
+      "required": [
+        "AGENTS.md",
+        "docs/architecture.md",
+        "docs/contracts/README.md",
+        "CLAUDE-BACKEND.md",
+        "CLAUDE-FRONTEND.md"
+      ],
+      "verify": [
+        "业务仓未复制框架源码",
+        "只实现 SPI 和业务代码",
+        "业务表由业务仓迁移维护",
+        "垂直切片验收通过"
+      ]
+    },
+    "release": {
+      "summary": "版本、CHANGELOG、标签、升级说明。",
+      "required": [
+        "AGENTS.md",
+        "docs/versioning.md",
+        "BREAKING-CHANGES.md",
+        "CHANGELOG.md"
+      ],
+      "verify": [
+        "VERSION 与标签一致",
+        "CHANGELOG 已更新",
+        "破坏性变更已记录",
+        "测试通过"
+      ]
+    },
+    "docs": {
+      "summary": "架构、ADR、接入文档。",
+      "required": [
+        "AGENTS.md",
+        "docs/architecture.md",
+        "docs/contracts/README.md"
+      ],
+      "verify": [
+        "文档与源码一致",
+        "ADR 有背景、决策、结果",
+        "任务路由校验通过"
+      ]
+    }
+  }
+}

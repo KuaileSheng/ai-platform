@@ -56,5 +56,12 @@ ai-platform-parent/
 
 - [架构与边界](docs/architecture.md)
 - [版本管理](docs/versioning.md)
+- [契约规则](docs/contracts/README.md)
+- [任务路由](docs/ai/README.md)
+- [运行手册](docs/ai/runbook.md)
+- [工作区状态](docs/ai/workspace-state.md)
+- [安全约定](SECURITY.md)
+- [贡献约定](CONTRIBUTING.md)
 - [ADR-0001 框架仓与业务仓拆分](docs/adr/0001-framework-business-boundary.md)
+- [ADR-0002 多仓多角色流水线](docs/adr/0002-multi-repo-multi-role-pipeline.md)
 - [AI 研发约定](AGENTS.md)
