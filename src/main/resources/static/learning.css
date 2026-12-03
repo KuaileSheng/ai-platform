@@ -556,6 +556,37 @@ details .console {
   gap: 10px;
 }
 
+.guide-list {
+  display: grid;
+  gap: 8px;
+}
+
+.guide-item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid #dbe4f3;
+  border-radius: 10px;
+}
+
+.guide-item strong {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.guide-item code {
+  font-size: 11px;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+
+.guide-item span {
+  font-size: 11px;
+  color: #5f6b80;
+  line-height: 1.55;
+}
+
 .case-row {
   display: flex;
   flex-wrap: wrap;

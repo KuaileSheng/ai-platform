@@ -22,6 +22,7 @@ function logout(): void {
       <nav v-if="session.token" class="nav">
         <RouterLink to="/chat">对话</RouterLink>
         <RouterLink to="/knowledge">知识库</RouterLink>
+        <a href="/learning.html" target="_blank" rel="noopener noreferrer">学习</a>
         <RouterLink v-if="isAdmin" to="/settings">设置</RouterLink>
       </nav>
       <div class="account">

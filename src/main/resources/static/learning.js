@@ -2069,7 +2069,25 @@ function renderDecisionCase(chapter, config) {
 
 /* ---------- 案例注册表 ---------- */
 
+/* ---------- 案例：学习导览 ---------- */
+
+function renderGuideCase(chapter, config) {
+  const {panel, body} = caseShell(config);
+  const list = el('div', 'guide-list');
+  (config.items || []).forEach((item) => {
+    const row = el('div', 'guide-item');
+    row.append(el('strong', '', item.label || ''), el('code', '', item.path || ''));
+    if (item.note) {
+      row.append(el('span', '', item.note));
+    }
+    list.append(row);
+  });
+  body.append(list);
+  return panel;
+}
+
 const caseRenderers = {
+  guide: renderGuideCase,
   sse: renderSseCase,
   chat: renderChatCase,
   'prompt-preview': renderPromptPreviewCase,
