@@ -143,7 +143,25 @@ ai-platform-parent/
 └── ai-ai-spring-boot-starter   自动装配
 ```
 
-前端：
+生产前端：
+
+```text
+frontend/                Vue 3 + Vite 生产页面
+├─ src/pages/            登录、对话、知识库、设置
+├─ src/api/              请求与 SSE
+├─ src/stores/           登录态与角色
+└─ src/router/           路由与权限守卫
+```
+
+启动：
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+原型前端：
 
 ```text
 src/main/resources/static/
