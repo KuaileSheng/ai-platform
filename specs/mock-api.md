@@ -40,6 +40,22 @@ GET  /ai/tools
 POST /ai/tools/{name}/run
 ```
 
+## 权限
+
+```text
+GET  /ai/knowledge/**        普通用户 / 配置管理员
+POST /ai/knowledge/bases     配置管理员
+POST /ai/knowledge/upload    配置管理员
+DELETE /ai/knowledge/**      配置管理员
+POST /ai/tools/{name}/run    只读：所有用户；写入/危险：配置管理员
+```
+
+无权限返回 `403`：
+
+```json
+{ "error": "仅配置管理员可执行该操作" }
+```
+
 ## 约束
 
 - 原型只用本地 mock；

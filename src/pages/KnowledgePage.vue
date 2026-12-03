@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Button, Input, Tag } from 'ant-design-vue';
+import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 
 import type {
   MockKnowledgeBase,
   MockKnowledgeDocument,
 } from '../mock/knowledge';
+import { useSessionStore } from '../stores/session';
 
 import {
   createMockDocument,
@@ -14,6 +16,8 @@ import {
   mockKnowledgeBases,
 } from '../mock/knowledge';
 
+const session = useSessionStore();
+const { isAdmin } = storeToRefs(session);
 const bases = ref<MockKnowledgeBase[]>([...mockKnowledgeBases]);
 const documents = ref<MockKnowledgeDocument[]>([...mockDocuments]);
 const selectedBaseId = ref(
@@ -46,6 +50,9 @@ function baseCount(baseId: string): number {
 }
 
 function addBase(): void {
+  if (!isAdmin.value) {
+    return;
+  }
   const name = newBaseName.value.trim();
   if (name === '') {
     return;
@@ -60,7 +67,7 @@ function addBase(): void {
 }
 
 async function upload(): Promise<void> {
-  if (selectedBaseId.value === '') {
+  if (!isAdmin.value || selectedBaseId.value === '') {
     return;
   }
   uploading.value = true;
@@ -72,6 +79,9 @@ async function upload(): Promise<void> {
 }
 
 function remove(id: string): void {
+  if (!isAdmin.value) {
+    return;
+  }
   documents.value = documents.value.filter((item) => item.id !== id);
 }
 
@@ -91,6 +101,8 @@ function statusColor(status: MockKnowledgeDocument['status']): string {
     <h2 class="page-title">知识库</h2>
     <p class="page-desc">
       原型页面：多知识库分组、上传、解析状态、删除均为本地模拟。
+      <Tag v-if="!isAdmin" color="blue">普通用户只读</Tag>
+      <Tag v-else color="green">配置管理员可维护</Tag>
     </p>
 
     <div class="base-tabs">
@@ -106,7 +118,7 @@ function statusColor(status: MockKnowledgeDocument['status']): string {
       </Button>
     </div>
 
-    <div class="chat-composer">
+    <div v-if="isAdmin" class="chat-composer">
       <Input
         v-model:value="newBaseName"
         placeholder="新建知识库名称"
@@ -118,6 +130,7 @@ function statusColor(status: MockKnowledgeDocument['status']): string {
     <div class="chat-composer">
       <Input v-model:value="keyword" allow-clear placeholder="搜索当前知识库文档" />
       <Button
+        v-if="isAdmin"
         :loading="uploading"
         type="primary"
         @click="upload"
@@ -135,7 +148,9 @@ function statusColor(status: MockKnowledgeDocument['status']): string {
       <div class="chat-meta">
         {{ item.fileName }} · {{ item.chunkCount }} 个切片 · {{ item.updatedAt }}
       </div>
-      <Button danger size="small" @click="remove(item.id)">删除</Button>
+      <Button v-if="isAdmin" danger size="small" @click="remove(item.id)">
+        删除
+      </Button>
     </div>
     <div class="spec-hint">对应规格：specs/fields.md、specs/states.md</div>
   </section>

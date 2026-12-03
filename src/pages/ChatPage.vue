@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { Button, Input, Select, Tag } from 'ant-design-vue';
+import { storeToRefs } from 'pinia';
 import { nextTick, ref } from 'vue';
 
 import type { MockCitation, MockToolCall } from '../mock/chat';
+import { useSessionStore } from '../stores/session';
 
 import { streamMockReply } from '../mock/chat';
 import { mockKnowledgeBases } from '../mock/knowledge';
+
+const session = useSessionStore();
+const { isAdmin } = storeToRefs(session);
 
 interface ChatMessage {
   role: 'assistant' | 'user';
@@ -47,6 +52,14 @@ async function send(): Promise<void> {
   }
   input.value = '';
   messages.value.push({ role: 'user', content: question });
+  if (!isAdmin.value && /(修改|删除)/u.test(question)) {
+    messages.value.push({
+      role: 'assistant',
+      content: '该操作涉及写入/删除，仅配置管理员可用。',
+    });
+    await scrollToBottom();
+    return;
+  }
   messages.value.push({ role: 'assistant', content: '' });
   const assistant = messages.value[messages.value.length - 1]!;
   sending.value = true;
