@@ -14,10 +14,21 @@ Then 返回 token，/api/health 可匿名访问
 
 ```text
 Given 已登录
-When 上传 README.md
+When 在“默认知识库”上传 README.md
 Then 返回 documentId
-And 文档列表出现该文档
+And 默认知识库文档列表出现该文档
+And 产品手册文档列表不出现该文档
 And 切片数 > 0
+```
+
+## 2.1 多知识库
+
+```text
+Given 已登录
+When 新建“产品手册”知识库
+Then 知识库列表出现“产品手册”
+And 可切换查看该库文档
+And 上传的文档归属当前知识库
 ```
 
 ## 3. 知识检索
@@ -37,15 +48,22 @@ When 提问“新增订单怎么操作”
 Then SSE 返回 delta
 And 回答包含 [K编号]
 And citations 事件中的编号可回查
+And 点击引用可展开原文切片
 ```
 
 ## 5. 业务工具
 
 ```text
-Given 默认专家启用全部只读工具
+Given 默认专家启用全部工具
 When 提问“查询杭州一厂的订单”
 Then 产生 tool 事件
 And 回答包含订单信息
+
+Given 模型请求写入/危险工具
+When 用户未确认
+Then 工具不执行
+When 用户确认
+Then 工具执行并返回结果
 ```
 
 ## 6. 会话

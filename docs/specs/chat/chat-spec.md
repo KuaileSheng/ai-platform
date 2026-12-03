@@ -4,8 +4,8 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | v0.1 |
-| 状态 | 草稿 |
+| 版本 | v0.2 |
+| 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
 | 关联原型 | `ai-learn-prototype/specs/states.md` |
 
@@ -13,7 +13,9 @@
 
 - SSE 流式对话；
 - 会话列表、历史、删除；
-- 知识引用与工具调用事件；
+- 知识引用、引用原文展开、工具调用事件；
+- 检索范围：全部知识库或指定知识库；
+- 写入/危险工具人工确认；
 - 会话按用户隔离。
 
 不包含：附件、多模型自动路由、跨实例停止、消息编辑。
@@ -34,11 +36,12 @@ Accept: text/event-stream
 {
   "sessionId": 123,
   "expertId": 1,
+  "knowledgeBaseId": "base-default",
   "content": "新增订单怎么操作"
 }
 ```
 
-`sissionId` 为空表示新建会话；`expertId` 为空表示默认专家。
+`sessionId` 为空表示新建会话；`expertId` 为空表示默认专家；`knowledgeBaseId` 为空表示全部知识库。
 
 响应事件：
 
@@ -46,8 +49,8 @@ Accept: text/event-stream
 |---|---|---|
 | `session` | `sessionId,title,expertId,expertName,model` | 会话就绪 |
 | `delta` | `content` | 增量文本 |
-| `tool` | `callId,toolCode,toolName,status,message` | 工具运行状态 |
-| `citations` | `messageId,citations[]` | 有效引用 |
+| `tool` | `callId,toolCode,toolName,level,status,message` | 工具运行状态；写入/危险工具先 `pending_confirmation` |
+| `citations` | `messageId,citations[]` | 有效引用，包含原文切片 |
 | `replace` | `content` | 最终清洗后的完整回答 |
 | `done` | `sessionId,messageId` | 正常结束 |
 | `error` | `message` | 失败 |
@@ -66,10 +69,11 @@ DELETE /api/chat/sessions/{sessionId}
 |---|---|---|---|
 | sessionId | long | 否 | 为空新建 |
 | expertId | long | 否 | 为空默认专家 |
+| knowledgeBaseId | string | 否 | 为空全部知识库 |
 | content | string | 是 | 1–4000 字 |
 | role | string | 输出 | USER / ASSISTANT |
 | modelName | string | 输出 | 实际模型 |
-| citations | array | 输出 | 回查后的有效引用 |
+| citations | array | 输出 | 回查后的有效引用；含 `content` 供展开 |
 
 ## 5. 状态机
 
@@ -100,6 +104,8 @@ DELETE /api/chat/sessions/{sessionId}
 | 模型未配置 | SSE `error` |
 | 模型超时/失败 | SSE `error` |
 | 工具失败 | 不中断，工具返回 `success=false` |
+| 写入/危险工具未确认 | 不执行，等待确认 |
+| 用户取消确认 | 不执行，不变更数据 |
 
 ## 7. 数据
 
@@ -113,5 +119,7 @@ DELETE /api/chat/sessions/{sessionId}
 |---|---|
 | 流式输出 | `delta` 事件 |
 | 引用可回查 | `verifyCitations` + `citations` 事件 |
+| 引用展开原文 | `citations[].content` |
+| 工具人工确认 | `tool` 事件的 `pending_confirmation` 状态 |
 | 会话续聊 | 历史加载 + `sessionId` |
 | 失败可读 | `error` 事件 + 错误摘要落库 |

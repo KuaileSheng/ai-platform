@@ -4,15 +4,16 @@
 
 | 项 | 内容 |
 |---|---|
-| 版本 | v0.1 |
-| 状态 | 草稿 |
+| 版本 | v0.2 |
+| 状态 | 已确认 |
 | 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
 | 关联原型 | `ai-learn-prototype/specs/pages.md` |
 
 ## 2. 范围
 
+- 多知识库分组；
 - 文档上传、解析、切段；
-- 文档列表、删除、切片查看；
+- 按知识库查看文档、删除、切片查看；
 - 关键词检索与引用回查；
 - 默认知识库。
 
@@ -21,8 +22,10 @@
 ## 3. 接口
 
 ```text
-POST   /api/knowledge/upload
-GET    /api/knowledge/documents
+GET    /api/knowledge/bases
+POST   /api/knowledge/bases
+GET    /api/knowledge/bases/{baseId}/documents
+POST   /api/knowledge/bases/{baseId}/upload
 DELETE /api/knowledge/documents/{id}
 GET    /api/knowledge/documents/{id}/chunks
 POST   /api/knowledge/search
@@ -46,6 +49,9 @@ title: 可选标题
 
 | 字段 | 类型 | 规则 |
 |---|---|---|
+| baseId | string | 所属知识库；必须存在 |
+| baseName | string | 知识库名称；租户内唯一 |
+| defaultFlag | boolean | 默认知识库标记 |
 | title | string | 为空用文件名；≤255 |
 | fileName | string | txt/md/pdf |
 | chunkNo | int | 文档内递增 |
@@ -73,7 +79,12 @@ ILIKE：原始查询兜底
 上限：8 条
 ```
 
-引用编号：`K{chunkId}`。
+检索范围：
+
+- `knowledgeBaseId` 为空：全部知识库；
+- 指定知识库：只检索该库。
+
+引用编号：`K{chunkId}`；引用返回 `content` 原文切片供前端展开。
 
 ## 7. 状态
 
@@ -99,4 +110,6 @@ ILIKE：原始查询兜底
 |---|---|
 | 上传后可检索 | `ai_knowledge_chunk` 入库 + `search` |
 | 引用可回查 | `findByIds` |
+| 引用可展开 | 引用返回 `content` |
+| 多知识库分组 | `ai_knowledge_base` + `baseId` |
 | 切片可见 | `documents/{id}/chunks` |
