@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ai-learn · 企业 AI 助手学习项目</title>
+  <link rel="stylesheet" href="/style.css?v=20261111-2"/>
+</head>
+<body>
+<div id="login-view" class="login-shell">
+  <form id="login-form" class="login-card">
+    <h1>ai-learn</h1>
+    <p class="muted">从 0 到 1 学习：专家、工具、知识库、SSE 对话</p>
+    <label>用户名<input id="login-username" value="demo" autocomplete="username"/></label>
+    <label>密码<input id="login-password" type="password" value="demo123" autocomplete="current-password"/></label>
+    <button class="primary" type="submit">登录</button>
+    <p id="login-error" class="error"></p>
+    <p class="hint">演示账号：demo / demo123</p>
+  </form>
+</div>
+
+<div id="app-view" class="app hidden">
+  <header class="topbar">
+    <div>
+      <strong>ai-learn</strong>
+      <span class="muted">企业 AI 助手学习项目</span>
+    </div>
+    <div class="topbar-right">
+      <a href="/learning.html" class="pill">学习路径</a>
+      <span id="current-user" class="muted"></span>
+      <button id="logout-btn" class="ghost">退出</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="chat">对话</button>
+    <button class="tab" data-tab="knowledge">知识库</button>
+    <button class="tab" data-tab="settings">设置</button>
+  </nav>
+
+  <main>
+    <section id="tab-chat" class="tab-panel">
+      <aside class="session-bar">
+        <button id="new-session" class="primary full">+ 新对话</button>
+        <div id="session-list" class="session-list"></div>
+      </aside>
+      <section class="chat-main">
+        <div class="chat-toolbar">
+          <label>专家
+            <select id="expert-select"></select>
+          </label>
+          <span id="model-label" class="pill">模型：未配置</span>
+        </div>
+        <div id="messages" class="messages">
+          <div class="empty">登录后先到“设置”配置模型，再到“知识库”上传一份 Markdown/PDF，然后开始提问。</div>
+        </div>
+        <form id="chat-form" class="composer">
+          <textarea id="chat-input" rows="3" placeholder="例如：查询杭州一厂的订单；或者问知识库里的操作步骤"></textarea>
+          <button id="send-btn" class="primary" type="submit">发送</button>
+        </form>
+      </section>
+    </section>
+
+    <section id="tab-knowledge" class="tab-panel hidden">
+      <div class="panel">
+        <h2>上传知识文档</h2>
+        <p class="muted">支持 txt / md / pdf。上传后会切段并写入 PostgreSQL 全文索引。</p>
+        <form id="upload-form" class="row">
+          <input id="upload-title" placeholder="文档标题（可选）"/>
+          <input id="upload-file" type="file" accept=".txt,.md,.pdf" required/>
+          <button class="primary" type="submit">上传并解析</button>
+        </form>
+        <p id="upload-status" class="muted"></p>
+      </div>
+      <div class="panel">
+        <h2>文档列表</h2>
+        <table class="table">
+          <thead><tr><th>ID</th><th>标题</th><th>文件</th><th>片段数</th><th>上传时间</th><th></th></tr></thead>
+          <tbody id="document-list"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>检索测试</h2>
+        <p class="muted">不经过模型，直接观察分词、命中片段和 [K编号]。</p>
+        <form id="search-form" class="row">
+          <input id="search-input" placeholder="例如：新增组织 / 订单查询"/>
+          <button class="primary" type="submit">检索</button>
+        </form>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-panel hidden">
+      <div class="panel">
+        <h2>模型供应商</h2>
+        <p class="muted">支持 OpenAI 兼容接口和 Anthropic。密钥只保存在本地数据库，接口不会回显。</p>
+        <form id="provider-form" class="form-grid">
+          <label>供应商名称<input id="provider-name"/></label>
+          <label>接口类型
+            <select id="provider-api-type">
+              <option value="openai">OpenAI 兼容</option>
+              <option value="anthropic">Anthropic</option>
+            </select>
+          </label>
+          <label>Base URL<input id="provider-base-url" placeholder="https://api.openai.com"/></label>
+          <label>API Key<input id="provider-api-key" type="password" placeholder="留空表示不修改"/></label>
+          <label>模型标识<input id="provider-model" placeholder="gpt-4o-mini"/></label>
+          <label>最大输出 Token<input id="provider-max-tokens" type="number" value="2048"/></label>
+          <div class="form-actions button-row">
+            <button id="test-provider" class="ghost" type="button">测试连接</button>
+            <button class="primary" type="submit">保存模型配置</button>
+          </div>
+        </form>
+        <p id="provider-status" class="muted"></p>
+      </div>
+      <div class="panel">
+        <h2>默认专家</h2>
+        <p class="muted">专家提示词会在每轮对话前与工具规则、提问范围规则拼成系统提示词。</p>
+        <form id="expert-form" class="form-grid">
+          <label>专家名称<input id="expert-name"/></label>
+          <label class="span-2">专家说明<textarea id="expert-description" rows="2"></textarea></label>
+          <label class="span-2">系统提示词<textarea id="expert-prompt" rows="6"></textarea></label>
+          <div class="form-actions"><button class="primary" type="submit">保存专家</button></div>
+        </form>
+        <p id="expert-status" class="muted"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js?v=20261111-2"></script>
+</body>
+</html>
