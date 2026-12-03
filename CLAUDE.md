@@ -7,7 +7,8 @@
 1. `AGENTS.md`：工作区、角色、契约、提交、版本、安全。
 2. `docs/ai/README.md`：任务路由与上下文生成。
 3. `docs/ai/workspace-state.md`：当前仓库、分支、版本快照。
-4. 按任务读专项文档：
+4. `docs/templates/README.md`：PRD、规格说明、ADR 模板。
+5. 按任务读专项文档：
    - `CLAUDE-BACKEND.md`
    - `CLAUDE-FRONTEND.md`
    - `CLAUDE-AI.md`

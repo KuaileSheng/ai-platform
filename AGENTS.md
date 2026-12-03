@@ -77,7 +77,7 @@
 - 知识库文档与 `CHANGELOG.md`；
 - 破坏性变更写入 `BREAKING-CHANGES.md`。
 
-契约细节见 `docs/contracts/README.md`。
+契约细节见 `docs/contracts/README.md`。PRD、规格说明、ADR 模板见 `docs/templates/README.md`。
 
 ## 6. 多仓提交
 

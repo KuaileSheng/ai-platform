@@ -32,6 +32,10 @@ REQUIRED_FILES = [
     "docs/ai/onboarding.md",
     "docs/plans/README.md",
     "docs/prototype/README.md",
+    "docs/templates/README.md",
+    "docs/templates/PRD-TEMPLATE.md",
+    "docs/templates/SPEC-TEMPLATE.md",
+    "docs/templates/ADR-TEMPLATE.md",
 ]
 
 
