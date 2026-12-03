@@ -13,13 +13,20 @@ docs/specs/
 └─ acceptance/           验收用例
 ```
 
+## 当前文档
+
+| 文档 | 状态 |
+|---|---|
+| `prd/20261203-ai-learn-vertical-slice.md` | 草稿 |
+| `chat/chat-spec.md` | 草稿 |
+| `knowledge/knowledge-spec.md` | 草稿 |
+| `tool/tool-spec.md` | 草稿 |
+| `acceptance/vertical-slice-acceptance.md` | 草稿 |
+
 ## 约束
 
 - 原型只作交互参考，不能替代 PRD；
 - PRD 覆盖业务规则、权限、数据、异常和验收；
 - 规格覆盖接口、字段、状态、错误码和迁移；
-- 生产任务必须能追溯到 PRD 和规格。
-
-## 当前状态
-
-第一个垂直切片的 PRD 与规格待补；现有行为以 `../ai-learn-prototype/specs/` 和当前源码为参考。
+- 生产任务必须能追溯到 PRD 和规格；
+- 状态从草稿开始，评审后改为已确认。

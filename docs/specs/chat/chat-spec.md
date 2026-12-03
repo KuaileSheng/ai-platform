@@ -1,0 +1,117 @@
+# 对话规格
+
+## 1. 文档信息
+
+| 项 | 内容 |
+|---|---|
+| 版本 | v0.1 |
+| 状态 | 草稿 |
+| 关联 PRD | `docs/specs/prd/20261203-ai-learn-vertical-slice.md` |
+| 关联原型 | `ai-learn-prototype/specs/states.md` |
+
+## 2. 范围
+
+- SSE 流式对话；
+- 会话列表、历史、删除；
+- 知识引用与工具调用事件；
+- 会话按用户隔离。
+
+不包含：附件、多模型自动路由、跨实例停止、消息编辑。
+
+## 3. 接口
+
+### 3.1 SSE 对话
+
+```text
+POST /api/chat/stream
+Content-Type: application/json
+Accept: text/event-stream
+```
+
+请求：
+
+```json
+{
+  "sessionId": 123,
+  "expertId": 1,
+  "content": "新增订单怎么操作"
+}
+```
+
+`sissionId` 为空表示新建会话；`expertId` 为空表示默认专家。
+
+响应事件：
+
+| event | data | 说明 |
+|---|---|---|
+| `session` | `sessionId,title,expertId,expertName,model` | 会话就绪 |
+| `delta` | `content` | 增量文本 |
+| `tool` | `callId,toolCode,toolName,status,message` | 工具运行状态 |
+| `citations` | `messageId,citations[]` | 有效引用 |
+| `replace` | `content` | 最终清洗后的完整回答 |
+| `done` | `sessionId,messageId` | 正常结束 |
+| `error` | `message` | 失败 |
+
+### 3.2 会话
+
+```text
+GET    /api/chat/sessions
+GET    /api/chat/sessions/{sessionId}/messages
+DELETE /api/chat/sessions/{sessionId}
+```
+
+## 4. 字段
+
+| 字段 | 类型 | 必填 | 规则 |
+|---|---|---|---|
+| sessionId | long | 否 | 为空新建 |
+| expertId | long | 否 | 为空默认专家 |
+| content | string | 是 | 1–4000 字 |
+| role | string | 输出 | USER / ASSISTANT |
+| modelName | string | 输出 | 实际模型 |
+| citations | array | 输出 | 回查后的有效引用 |
+
+## 5. 状态机
+
+```text
+新建会话
+  → 保存用户消息
+  → 前置知识检索
+  → 模型流式生成
+  → 有工具调用 → 执行 → 继续生成
+  → 无工具调用 → 引用回查 → 保存助手消息 → done
+  → 异常 → 保存错误摘要 → error
+```
+
+限制：
+
+- 历史最多 20 条；
+- 工具最多 6 轮；
+- 单轮超时 180 秒；
+- 问题最多 4000 字。
+
+## 6. 错误码
+
+| 场景 | 响应 |
+|---|---|
+| 空问题 / 超长 | 400 `error` |
+| 会话不存在或不属于当前用户 | 400 `error` |
+| 专家不存在/停用 | 400 `error` |
+| 模型未配置 | SSE `error` |
+| 模型超时/失败 | SSE `error` |
+| 工具失败 | 不中断，工具返回 `success=false` |
+
+## 7. 数据
+
+- `ai_chat_session`
+- `ai_chat_message`
+- `ai_chat_citation`
+
+## 8. 验收映射
+
+| PRD 验收 | 规格实现点 |
+|---|---|
+| 流式输出 | `delta` 事件 |
+| 引用可回查 | `verifyCitations` + `citations` 事件 |
+| 会话续聊 | 历史加载 + `sessionId` |
+| 失败可读 | `error` 事件 + 错误摘要落库 |
