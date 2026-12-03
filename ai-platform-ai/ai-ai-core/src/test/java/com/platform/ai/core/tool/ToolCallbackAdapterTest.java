@@ -1,6 +1,5 @@
 package com.platform.ai.core.tool;
 
-import com.platform.ai.api.AiCurrentUserProvider;
 import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.ToolDef;
 import com.platform.ai.core.service.ToolConfirmationService;
@@ -28,18 +27,15 @@ class ToolCallbackAdapterTest {
     private final ToolConfirmationService confirmationService =
             mock(ToolConfirmationService.class);
 
-    private final AiCurrentUserProvider currentUserProvider = mock(AiCurrentUserProvider.class);
-
     @Test
     void writeToolReturnsConfirmationWithoutExecuting() {
-        when(currentUserProvider.currentUsername()).thenReturn("admin");
         when(confirmationService.request(eq("update_order_status"), eq("修改订单"),
                 eq(AiToolLevel.WRITE), anyMap(), eq("admin"))).thenReturn("confirm-1");
         ToolDef tool = new ToolDef("update_order_status", "修改订单", "写入", "{}",
                 AiToolLevel.WRITE);
 
         ToolCallback callback = ToolCallbackAdapter.createAll(List.of(tool), registry,
-                confirmationService, currentUserProvider, null).getFirst();
+                confirmationService, "admin", null).getFirst();
         String result = callback.call("{\"orderNo\":\"SO-1\"}");
 
         assertTrue(result.contains("CONFIRMATION_REQUIRED"));
@@ -55,7 +51,7 @@ class ToolCallbackAdapterTest {
                 AiToolLevel.READ);
 
         ToolCallback callback = ToolCallbackAdapter.createAll(List.of(tool), registry,
-                confirmationService, currentUserProvider, null).getFirst();
+                confirmationService, "admin", null).getFirst();
         String result = callback.call("{}");
 
         assertTrue(result.contains("success"));

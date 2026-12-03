@@ -1,6 +1,5 @@
 package com.platform.ai.core.service;
 
-import com.platform.ai.api.AiCurrentUserProvider;
 import com.platform.ai.core.config.AiPlatformProperties;
 import com.platform.ai.api.model.ChatMessage;
 import com.platform.ai.api.model.ChatRequest;
@@ -73,7 +72,6 @@ public class ChatService {
     private final ToolRegistry toolRegistry;
     private final KnowledgeService knowledgeService;
     private final ToolConfirmationService toolConfirmationService;
-    private final AiCurrentUserProvider currentUserProvider;
     private final AiPlatformProperties properties;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -81,7 +79,6 @@ public class ChatService {
                        ChatModelFactory modelFactory, ToolRegistry toolRegistry,
                        KnowledgeService knowledgeService,
                        ToolConfirmationService toolConfirmationService,
-                       AiCurrentUserProvider currentUserProvider,
                        AiPlatformProperties properties) {
         this.jdbc = jdbc;
         this.profileService = profileService;
@@ -90,7 +87,6 @@ public class ChatService {
         this.toolRegistry = toolRegistry;
         this.knowledgeService = knowledgeService;
         this.toolConfirmationService = toolConfirmationService;
-        this.currentUserProvider = currentUserProvider;
         this.properties = properties;
     }
 
@@ -198,7 +194,7 @@ public class ChatService {
 
             List<ToolCallback> callbacks = new ArrayList<>(
                     ToolCallbackAdapter.createAll(profile.tools(), toolRegistry,
-                            toolConfirmationService, currentUserProvider,
+                            toolConfirmationService, username,
                             payload -> sink.event("tool", payload)));
             callbacks.add(new KnowledgeToolCallback(knowledgeService, knowledgeBaseId,
                     properties.getKnowledgeTopK(), payload -> sink.event("tool", payload)));

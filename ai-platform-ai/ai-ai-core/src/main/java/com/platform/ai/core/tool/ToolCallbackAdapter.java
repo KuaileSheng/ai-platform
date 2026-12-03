@@ -1,6 +1,5 @@
 package com.platform.ai.core.tool;
 
-import com.platform.ai.api.AiCurrentUserProvider;
 import com.platform.ai.api.model.AiToolLevel;
 import com.platform.ai.api.model.ToolDef;
 import com.platform.ai.core.service.ToolConfirmationService;
@@ -35,19 +34,19 @@ public final class ToolCallbackAdapter implements ToolCallback {
     private final String exposedName;
     private final ToolRegistry registry;
     private final ToolConfirmationService confirmationService;
-    private final AiCurrentUserProvider currentUserProvider;
+    private final String username;
     private final Consumer<Map<String, Object>> eventPublisher;
     private long callSequence;
 
     private ToolCallbackAdapter(ToolDef tool, String exposedName, ToolRegistry registry,
                                 ToolConfirmationService confirmationService,
-                                AiCurrentUserProvider currentUserProvider,
+                                String username,
                                 Consumer<Map<String, Object>> eventPublisher) {
         this.tool = tool;
         this.exposedName = exposedName;
         this.registry = registry;
         this.confirmationService = confirmationService;
-        this.currentUserProvider = currentUserProvider;
+        this.username = username;
         this.eventPublisher = eventPublisher;
     }
 
@@ -56,7 +55,7 @@ public final class ToolCallbackAdapter implements ToolCallback {
      */
     public static List<ToolCallback> createAll(List<ToolDef> tools, ToolRegistry registry,
                                                ToolConfirmationService confirmationService,
-                                               AiCurrentUserProvider currentUserProvider,
+                                               String username,
                                                Consumer<Map<String, Object>> eventPublisher) {
         List<ToolCallback> callbacks = new ArrayList<>();
         Set<String> usedNames = new HashSet<>();
@@ -68,7 +67,7 @@ public final class ToolCallbackAdapter implements ToolCallback {
                 name = base + "_" + suffix++;
             }
             callbacks.add(new ToolCallbackAdapter(tool, name, registry, confirmationService,
-                    currentUserProvider, eventPublisher));
+                    username, eventPublisher));
         }
         return callbacks;
     }
@@ -96,7 +95,7 @@ public final class ToolCallbackAdapter implements ToolCallback {
         log.info("工具开始 code={} level={} 参数={}", tool.code(), tool.level(), arguments);
         if (tool.level() != AiToolLevel.READ) {
             String confirmationId = confirmationService.request(tool.code(), tool.name(),
-                    tool.level(), arguments, currentUserProvider.currentUsername());
+                    tool.level(), arguments, username);
             publish(callId, "pending_confirmation", "需要人工确认", confirmationId);
             return JSON.writeValueAsString(Map.of(
                     "success", false,
