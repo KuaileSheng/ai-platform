@@ -18,6 +18,9 @@ export interface AiChatEvent {
   data: Record<string, unknown>;
 }
 
+/** 通用流式事件，和聊天事件结构一致。 */
+export type AiStreamEvent = AiChatEvent;
+
 export class AiRequestError extends Error {
   status: number;
 
@@ -29,6 +32,11 @@ export class AiRequestError extends Error {
 
 export interface AiClient {
   api<T>(path: string, config?: AiRequestConfig): Promise<T>;
+  stream(
+    path: string,
+    payload: Record<string, unknown>,
+    onEvent: (event: AiStreamEvent) => void,
+  ): Promise<void>;
   streamChat(
     payload: Record<string, unknown>,
     onEvent: (event: AiChatEvent) => void,
@@ -66,8 +74,16 @@ export function createAiClient(options: AiRequestOptions = {}): AiClient {
       body: body as BodyInit | undefined,
     });
     if (response.status === 401) {
+      const text = await response.text();
+      let message = '登录已过期，请重新登录';
+      try {
+        const errorBody = JSON.parse(text) as { message?: string; error?: string };
+        message = errorBody.message || errorBody.error || message;
+      } catch {
+        // 非 JSON 响应保持默认提示。
+      }
       handleUnauthorized();
-      throw new AiRequestError('登录已过期，请重新登录', 401);
+      throw new AiRequestError(message, 401);
     }
     const text = await response.text();
     let data: unknown = null;
@@ -84,11 +100,12 @@ export function createAiClient(options: AiRequestOptions = {}): AiClient {
     return data as T;
   }
 
-  async function streamChat(
+  async function stream(
+    path: string,
     payload: Record<string, unknown>,
-    onEvent: (event: AiChatEvent) => void,
+    onEvent: (event: AiStreamEvent) => void,
   ): Promise<void> {
-    const response = await fetch(`${baseUrl}/api/chat/stream`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -104,7 +121,8 @@ export function createAiClient(options: AiRequestOptions = {}): AiClient {
       const text = await response.text();
       let message = `请求失败：${response.status}`;
       try {
-        message = (JSON.parse(text) as { error?: string }).error || message;
+        const errorBody = JSON.parse(text) as { message?: string; error?: string };
+        message = errorBody.message || errorBody.error || message;
       } catch {
         message = text || message;
       }
@@ -120,6 +138,7 @@ export function createAiClient(options: AiRequestOptions = {}): AiClient {
         break;
       }
       buffer += decoder.decode(value, { stream: true });
+      buffer = buffer.replace(/\r\n/gu, '\n');
       const blocks = buffer.split('\n\n');
       buffer = blocks.pop() || '';
       for (const block of blocks) {
@@ -139,5 +158,12 @@ export function createAiClient(options: AiRequestOptions = {}): AiClient {
     }
   }
 
-  return { api, streamChat, token };
+  async function streamChat(
+    payload: Record<string, unknown>,
+    onEvent: (event: AiChatEvent) => void,
+  ): Promise<void> {
+    await stream('/api/chat/stream', payload, onEvent);
+  }
+
+  return { api, stream, streamChat, token };
 }

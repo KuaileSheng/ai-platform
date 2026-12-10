@@ -14,5 +14,6 @@
     <modules>
         <module>backend</module>
         <module>apps/ai-learn</module>
+        <module>apps/ai-query</module>
     </modules>
 </project>

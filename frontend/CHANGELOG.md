@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `createAiClient.stream(path, payload, onEvent)`：通用 SSE 请求方法，业务前端不再复制解析逻辑。
+- `AiStreamEvent` 类型；`streamChat` 改为委托 `stream('/api/chat/stream', ...)`，行为保持兼容。
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
