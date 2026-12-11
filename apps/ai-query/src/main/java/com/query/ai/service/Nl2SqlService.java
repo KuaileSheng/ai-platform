@@ -174,7 +174,7 @@ public class Nl2SqlService {
             sink.event("sql", sqlPayload(lastSql, generated, attempt));
             try {
                 GuardResult guard = sqlGuard.check(lastSql, datasource.schemaSet(), allowedTables,
-                        allowedColumns);
+                        allowedColumns, catalogService.allColumnNames(datasourceCode));
                 lastGuard = guard;
                 sink.event("guard", Map.of(
                         "decision", "ALLOW",

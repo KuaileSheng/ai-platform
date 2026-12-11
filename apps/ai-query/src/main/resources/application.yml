@@ -58,6 +58,9 @@ aq:
     reference-date: 2026-12-10
     timezone: Asia/Shanghai
     stream-timeout-seconds: 360
+  eval:
+    enabled: true
+    cases-path: classpath:eval/cases-verified.jsonl
   datasources:
     demo:
       jdbc-url: ${AQ_DEMO_DB_URL:jdbc:postgresql://127.0.0.1:5432/ai_query}

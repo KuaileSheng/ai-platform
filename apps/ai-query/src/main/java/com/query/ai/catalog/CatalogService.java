@@ -309,6 +309,25 @@ public class CatalogService {
     }
 
     /**
+     * 当前数据源所有可见物理列名（包含 PII），用于区分“SELECT 别名”和真实列。
+     */
+    public Set<String> allColumnNames(String datasourceCode) {
+        datasourceId(datasourceCode);
+        List<String> names = metadataJdbc.queryForList("""
+                select c.column_name
+                  from aq_column_meta c
+                  join aq_table_meta t on t.id = c.table_id
+                  join aq_datasource d on d.id = t.datasource_id
+                 where d.code = ? and d.enabled
+                   and c.enabled and t.enabled
+                   and t.sensitivity <> 'SECRET'
+                """, String.class, datasourceCode);
+        Set<String> result = new LinkedHashSet<>();
+        names.forEach(name -> result.add(name.toLowerCase(Locale.ROOT)));
+        return result;
+    }
+
+    /**
      * 当前数据源已登记、启用且非 SECRET 的表名，供 SQL 护栏做表白名单校验。
      */
     public Set<String> allowedTableNames(String datasourceCode) {

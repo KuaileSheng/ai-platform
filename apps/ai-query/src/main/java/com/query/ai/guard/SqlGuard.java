@@ -7,6 +7,7 @@ import net.sf.jsqlparser.parser.CCJSqlParserUtil;
 import net.sf.jsqlparser.schema.Column;
 import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.Statements;
+import net.sf.jsqlparser.statement.select.SelectItem;
 import net.sf.jsqlparser.statement.select.PlainSelect;
 import net.sf.jsqlparser.statement.select.Select;
 import net.sf.jsqlparser.statement.select.WithItem;
@@ -66,11 +67,16 @@ public class SqlGuard {
      * @return 通过后的 SQL 与访问对象
      */
     public GuardResult check(String sql, Set<String> allowedSchemas) {
-        return check(sql, allowedSchemas, null, null);
+        return check(sql, allowedSchemas, null, null, null);
     }
 
     public GuardResult check(String sql, Set<String> allowedSchemas, Set<String> allowedTables) {
-        return check(sql, allowedSchemas, allowedTables, null);
+        return check(sql, allowedSchemas, allowedTables, null, null);
+    }
+
+    public GuardResult check(String sql, Set<String> allowedSchemas, Set<String> allowedTables,
+                             Set<String> allowedColumns) {
+        return check(sql, allowedSchemas, allowedTables, allowedColumns, null);
     }
 
     /**
@@ -80,10 +86,11 @@ public class SqlGuard {
      * @param allowedSchemas  当前数据源允许的 schema
      * @param allowedTables   已登记且可查的表；为 null 表示只校验 schema（兼容测试）
      * @param allowedColumns  已登记且非 PII 的列名；为 null 表示跳过列校验
+     * @param knownColumns    全部可见物理列名（含 PII），用于区分别名与真实列
      * @return 通过后的 SQL 与访问对象
      */
     public GuardResult check(String sql, Set<String> allowedSchemas, Set<String> allowedTables,
-                             Set<String> allowedColumns) {
+                             Set<String> allowedColumns, Set<String> knownColumns) {
         if (sql == null || sql.isBlank()) {
             throw new QueryException("SQL_EMPTY", "guard", "SQL 不能为空");
         }
@@ -153,6 +160,11 @@ public class SqlGuard {
         List<String> columns = new ArrayList<>(finder.columns());
         if (allowedColumns != null) {
             for (String column : columns) {
+                // 只有确认不是物理列的 SELECT 别名才跳过；同名真实列（例如敏感列）必须继续校验。
+                if (knownColumns != null && finder.aliases().contains(column)
+                        && !knownColumns.contains(column)) {
+                    continue;
+                }
                 if (!allowedColumns.contains(column)) {
                     throw new QueryException("SQL_COLUMN_DENIED", "guard",
                             "列不在已登记的可用目录中或属于敏感列：" + column);
@@ -223,6 +235,16 @@ public class SqlGuard {
 
         private final Set<String> columns = new LinkedHashSet<>();
 
+        private final Set<String> aliases = new LinkedHashSet<>();
+
+        @Override
+        public <S> Void visit(SelectItem<?> item, S context) {
+            if (item.getAlias() != null && item.getAlias().getName() != null) {
+                aliases.add(item.getAlias().getName().replace("\"", "").toLowerCase(Locale.ROOT));
+            }
+            return super.visit(item, context);
+        }
+
         @Override
         public <S> Void visit(Function function, S context) {
             if (function.getName() != null) {
@@ -245,6 +267,10 @@ public class SqlGuard {
 
         Set<String> columns() {
             return columns;
+        }
+
+        Set<String> aliases() {
+            return aliases;
         }
     }
 }

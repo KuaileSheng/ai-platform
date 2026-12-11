@@ -76,7 +76,8 @@ public class QueryController {
                     "目录为空，请先同步 Catalog 再校验 SQL");
         }
         GuardResult result = sqlGuard.check(request.sql(), datasource.schemaSet(), allowedTables,
-                catalogService.allowedColumnNames(request.datasourceCode()));
+                catalogService.allowedColumnNames(request.datasourceCode()),
+                catalogService.allColumnNames(request.datasourceCode()));
         return Map.of(
                 "sql", result.sql(),
                 "tables", result.tables(),

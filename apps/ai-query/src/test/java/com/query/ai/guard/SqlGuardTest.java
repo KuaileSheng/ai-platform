@@ -161,6 +161,26 @@ class SqlGuardTest {
     }
 
     @Test
+    void allowsSelectAliasInOrderBy() {
+        GuardResult result = guard.check(
+                "select sum(output_qty) as total_qty from demo_mes.mes_production_record order by total_qty",
+                schemas, Set.of("demo_mes.mes_production_record"), Set.of("output_qty"),
+                Set.of("output_qty"));
+        assertThat(result.columns()).contains("output_qty");
+    }
+
+    @Test
+    void rejectsAliasShadowingSensitivePhysicalColumn() {
+        assertThatThrownBy(() -> guard.check(
+                "select id as id_card_no from demo_mes.mes_production_record "
+                        + "where id_card_no like '1%'",
+                schemas, Set.of("demo_mes.mes_production_record"), Set.of("id"),
+                Set.of("id", "id_card_no")))
+                .isInstanceOf(QueryException.class)
+                .extracting("code").isEqualTo("SQL_COLUMN_DENIED");
+    }
+
+    @Test
     void allowsRegisteredColumn() {
         GuardResult result = guard.check(
                 "select output_qty from demo_mes.mes_production_record",

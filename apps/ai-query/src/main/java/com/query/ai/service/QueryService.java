@@ -71,7 +71,7 @@ public class QueryService {
             // 先解析 scope，确保即使后续护栏拒绝，审计也能记录用户实际可见范围。
             scope = rowScopeProvider.resolveFactoryScope(username, request.datasourceCode());
             guard = sqlGuard.check(request.sql(), datasource.schemaSet(), allowedTables,
-                    allowedColumns);
+                    allowedColumns, catalogService.allColumnNames(request.datasourceCode()));
             log.info("取数请求 user={} datasource={} scope={}", username, request.datasourceCode(), scope);
             ReadOnlyQueryExecutor.Limits limits = limits(datasource, request.maxRows());
             QueryResult result = executor.execute(request.datasourceCode(), guard.sql(), scope, limits);

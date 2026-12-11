@@ -10,7 +10,7 @@
 
 ## 当前状态
 
-**M5：多轮会话与图表面板已完成。** 还没有评测运行器和 MES 真实库接入。
+**M7：评测运行器已完成。** 还没有 MES 真实库接入和权限体验收敛。
 
 M1 已实现：
 
@@ -53,6 +53,14 @@ M5 新增：
 - 上一轮涉及的表合并进本轮 Schema Linking，支持“按产线拆开”“只看一厂”等追问；
 - 前端新增 ECharts 图表组件，按模型返回的 `chart {type,x,y}` 渲染柱状图/折线图/饼图；
 - 前端支持“新会话”、会话 id 展示。
+
+M7 新增：
+
+- `EvalRunner`：加载 `src/main/resources/eval/cases-verified.jsonl`，调用同一个取数链路，按结果集比对；
+- 结果集比对：列名/位置映射、行多重集、数值容差、截断检测；
+- 失败分类：`L1_SCHEMA_LINK`、`L2_METRIC`、`L3_SYNTAX`、`L4_JOIN`、`L5_TIME`、`L7_ORDER_LIMIT`、`L9_EXECUTION`、`L11_CLARIFY`、`L12_SECURITY` 等；
+- 运行记录写入 `aq_eval_run` / `aq_eval_result`；
+- 接口：`POST /api/query/eval/run`、`GET /api/query/eval/runs/{id}`（管理员）。
 
 运行步骤见 `docs/specs/ops/runbook.md`。
 
@@ -182,6 +190,23 @@ pnpm dev
 - 报告：`docs/specs/eval/runs/20261210-multiturn-deepseek-flash.md`。
 
 前端 `pnpm typecheck`、`pnpm build` 通过（含 ECharts）。
+
+## M7 验证记录
+
+- 真实模型 `deepseek-flash` 跑 11 条 verified 用例：**9 通过 / 2 失败，通过率 81.8%**；
+- 失败用例 V06/V07 是结果正确但列别名/顺序与期望不同（`order_no` vs `work_order_no`），暴露评测列映射需要支持语义别名；
+- 报告：`docs/specs/eval/runs/20261210-eval-deepseek-flash.md`；
+- 后端单测 37 条通过。
+
+## 学习中心
+
+后端启动后打开 `http://127.0.0.1:8081/learning.html`（当前调试实例为 `http://127.0.0.1:18088/learning.html`）。
+
+- 12 个章节，5 个阶段：设计观、确定性内核、理解与生成、流式与多轮、体验与评测；
+- 每章包含目标、关键概念、相关代码、可运行练习、自测题；
+- 练习类型：SQL 守卫检查、自然语言取数、Schema Linking、Prompt 预览、SSE 事件流、多轮追问、评测运行；
+- 章节数据在 `src/main/resources/static/learning-path.json`，页面在 `learning.html/css/js`；
+- 学习接口在 `LearningController`：`/api/learning/overview`、`/guard-check`、`/link-summary`、`/prompt-preview`，只做观察/静态校验，不执行用户 SQL。
 
 ## 阿里 OCR 评审修复记录
 

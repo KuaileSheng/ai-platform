@@ -20,8 +20,18 @@ public class QueryProperties {
 
     private Map<String, Datasource> datasources = new LinkedHashMap<>();
 
+    private Eval eval = new Eval();
+
     public Query getQuery() {
         return query;
+    }
+
+    public Eval getEval() {
+        return eval;
+    }
+
+    public void setEval(Eval eval) {
+        this.eval = eval;
     }
 
     public void setQuery(Query query) {
@@ -170,6 +180,32 @@ public class QueryProperties {
 
         public void setStreamTimeoutSeconds(long streamTimeoutSeconds) {
             this.streamTimeoutSeconds = streamTimeoutSeconds;
+        }
+    }
+
+    /**
+     * 评测配置。
+     */
+    public static class Eval {
+
+        private boolean enabled = true;
+
+        private String casesPath = "classpath:eval/cases-verified.jsonl";
+
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getCasesPath() {
+            return casesPath;
+        }
+
+        public void setCasesPath(String casesPath) {
+            this.casesPath = casesPath;
         }
     }
 

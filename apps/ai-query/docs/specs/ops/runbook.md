@@ -129,6 +129,8 @@ curl -s -X POST http://localhost:8081/api/query/ask \
 | POST | `/api/query/link` | Schema Linking，只选表和指标，不生成 SQL |
 | POST | `/api/query/ask` | 自然语言取数：链接 → 生成 → 护栏 → 执行 → 自纠错 |
 | POST | `/api/query/stream` | 同上，SSE 推送 `session/plan/sql/guard/rows/chart/summary/audit/done` |
+| POST | `/api/query/eval/run` | 运行 verified 评测用例，仅管理员 |
+| GET | `/api/query/eval/runs/{id}` | 查看评测运行与逐条结果，仅管理员 |
 
 前端：
 
@@ -137,6 +139,13 @@ cd apps/ai-query/frontend
 pnpm install
 pnpm dev
 # 打开 http://localhost:5176，Vite 默认代理 /api 到 http://127.0.0.1:8081
+```
+
+评测：
+
+```bash
+curl -s -X POST http://localhost:8081/api/query/eval/run \
+  -H "X-Auth-Token: $ADMIN" -H 'Content-Type: application/json' -d '{}'
 ```
 
 多轮追问时把上一轮响应里的 `sessionId` 原样传回：

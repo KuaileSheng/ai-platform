@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>AI Query · 自然语言取数学习路径</title>
+  <link rel="stylesheet" href="/learning.css?v=20261211-1"/>
+</head>
+<body>
+<div id="login-view" class="login-shell">
+  <form id="login-form" class="login-card">
+    <p class="eyebrow">LEARNING PATH</p>
+    <h1>AI Query 学习中心</h1>
+    <p class="muted">从失败模式、确定性内核到生成、SSE、多轮和评测，系统学习这个 Demo 的设计与开发。</p>
+    <label>用户名<input id="login-username" value="admin" autocomplete="username"/></label>
+    <label>密码<input id="login-password" type="password" value="admin123" autocomplete="current-password"/></label>
+    <button class="primary" type="submit">登录并开始</button>
+    <p id="login-error" class="error"></p>
+    <p class="hint">admin 可运行评测和完整观察；demo / viewer2 用于行级权限对比。</p>
+  </form>
+</div>
+
+<div id="app-view" class="app hidden">
+  <header class="topbar">
+    <div class="brand">
+      <strong>AI Query</strong>
+      <span class="muted">自然语言取数学习路径</span>
+    </div>
+    <div class="topbar-right">
+      <span id="current-user" class="muted"></span>
+      <a class="link-button" href="http://127.0.0.1:5176" target="_blank">打开取数页</a>
+      <button id="logout-btn" class="ghost">退出</button>
+    </div>
+  </header>
+
+  <div class="learn-shell">
+    <aside class="learn-sidebar">
+      <section class="progress-card">
+        <div class="progress-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+            <circle id="ring-value" class="ring-value" cx="60" cy="60" r="50"></circle>
+          </svg>
+          <div class="ring-label">
+            <strong id="progress-percent">0%</strong>
+            <span id="progress-count" class="muted">0 / 0 章节</span>
+          </div>
+        </div>
+        <p class="progress-tip">完成自测后自动记录进度，保存在浏览器。</p>
+      </section>
+
+      <section id="runtime-stats" class="runtime-stats"></section>
+      <nav id="phase-nav" class="phase-nav" aria-label="学习阶段"></nav>
+      <div class="sidebar-actions">
+        <button id="reset-progress" class="ghost full">重置学习进度</button>
+      </div>
+    </aside>
+
+    <main class="learn-main">
+      <section class="learn-hero">
+        <p class="eyebrow">DESIGN &amp; BUILD</p>
+        <h1 id="path-title">自然语言取数学习路径</h1>
+        <p id="path-subtitle" class="muted"></p>
+        <div id="roadmap" class="roadmap"></div>
+      </section>
+
+      <section id="chapters" class="chapters"></section>
+      <footer class="learn-footer muted">
+        每个章节都调用本机真实接口：先观察，再读代码，最后做练习。学习中心只做静态校验，不执行你输入的 SQL。
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/learning.js?v=20261211-1"></script>
+</body>
+</html>
