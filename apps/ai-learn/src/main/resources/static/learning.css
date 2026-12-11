@@ -556,6 +556,172 @@ details .console {
   gap: 10px;
 }
 
+.detail-block {
+  display: grid;
+  gap: 10px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 12px;
+  color: #465066;
+  letter-spacing: .04em;
+}
+
+.detail-section {
+  padding: 11px 14px;
+  border-left: 3px solid var(--primary);
+  background: #f8fbff;
+  border-radius: 0 10px 10px 0;
+}
+
+.detail-section strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #1f2937;
+}
+
+.detail-section p {
+  margin: 0;
+  font-size: 12px;
+  color: #5f6b80;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.experiment-panel {
+  border: 1px solid #e4d9ff;
+  background: linear-gradient(180deg, #faf7ff 0%, #fff 60%);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.experiment-head {
+  display: grid;
+  gap: 4px;
+}
+
+.experiment-kicker {
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.experiment-title {
+  margin: 0;
+  font-size: 15px;
+  color: #1f2937;
+}
+
+.experiment-goal {
+  margin: 0;
+  font-size: 12px;
+  color: #5f6b80;
+  line-height: 1.65;
+}
+
+.experiment-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #5f6b80;
+}
+
+.experiment-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 12px;
+  color: #5f6b80;
+  line-height: 1.8;
+}
+
+.experiment-code {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--learn-console-bg);
+  color: var(--learn-console-text);
+  font-size: 11px;
+  line-height: 1.65;
+  overflow: auto;
+  white-space: pre;
+}
+
+.experiment-expected {
+  border: 1px dashed #d8c7ff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #5f6b80;
+}
+
+.experiment-expected summary {
+  cursor: pointer;
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.experiment-expected ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+.experiment-tip {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.qa-block {
+  display: grid;
+  gap: 8px;
+}
+
+.qa-title {
+  margin: 0;
+  font-size: 12px;
+  color: #465066;
+  letter-spacing: .04em;
+}
+
+.qa-hint {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.qa-item {
+  border: 1px solid #dbe4f3;
+  border-radius: 10px;
+  background: #fff;
+  padding: 0 12px;
+}
+
+.qa-item summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.qa-item[open] summary {
+  color: var(--primary);
+}
+
+.qa-answer {
+  padding: 0 0 12px;
+  font-size: 12px;
+  color: #5f6b80;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
 .guide-list {
   display: grid;
   gap: 8px;

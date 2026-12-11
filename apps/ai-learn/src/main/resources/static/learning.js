@@ -475,6 +475,81 @@ function renderChapters() {
   });
 }
 
+function renderDetail(chapter) {
+  if (!chapter.detail?.length) {
+    return null;
+  }
+  const wrap = el('div', 'detail-block');
+  wrap.append(el('h4', 'detail-title', '深入说明'));
+  chapter.detail.forEach((item) => {
+    const section = el('div', 'detail-section');
+    section.append(el('strong', '', item.title || ''));
+    section.append(el('p', '', item.body || ''));
+    wrap.append(section);
+  });
+  return wrap;
+}
+
+function renderExperiment(chapter) {
+  const experiment = chapter.experiment;
+  if (!experiment) {
+    return null;
+  }
+  const panel = el('section', 'experiment-panel');
+  const head = el('div', 'experiment-head');
+  head.append(el('div', 'experiment-kicker', '代码实验'));
+  head.append(el('h4', 'experiment-title', experiment.title || '代码实验'));
+  if (experiment.goal) {
+    head.append(el('p', 'experiment-goal', experiment.goal));
+  }
+  panel.append(head);
+
+  if (experiment.steps?.length) {
+    panel.append(el('div', 'experiment-label', '步骤'));
+    const steps = el('ol', 'experiment-steps');
+    experiment.steps.forEach((step) => steps.append(el('li', '', step)));
+    panel.append(steps);
+  }
+
+  if (experiment.code) {
+    panel.append(el('div', 'experiment-label',
+        experiment.language ? `代码 · ${experiment.language}` : '代码'));
+    const code = el('pre', 'experiment-code');
+    code.textContent = experiment.code;
+    panel.append(code);
+  }
+
+  if (experiment.expected?.length) {
+    const expected = el('details', 'experiment-expected');
+    expected.append(el('summary', '', '查看预期结果'));
+    const list = el('ul');
+    experiment.expected.forEach((item) => list.append(el('li', '', item)));
+    expected.append(list);
+    panel.append(expected);
+  }
+
+  if (experiment.tip) {
+    panel.append(el('p', 'experiment-tip', `提示：${experiment.tip}`));
+  }
+  return panel;
+}
+
+function renderQa(chapter) {
+  if (!chapter.qa?.length) {
+    return null;
+  }
+  const wrap = el('div', 'qa-block');
+  wrap.append(el('h4', 'qa-title', '章节问答'));
+  wrap.append(el('p', 'qa-hint', '点击问题展开答案'));
+  chapter.qa.forEach((item, index) => {
+    const details = el('details', 'qa-item');
+    details.append(el('summary', '', `${index + 1}. ${item.q}`));
+    details.append(el('div', 'qa-answer', item.a));
+    wrap.append(details);
+  });
+  return wrap;
+}
+
 function renderChapter(chapter) {
   const article = el('article', 'chapter');
   article.id = chapter.id;
@@ -515,6 +590,11 @@ function renderChapter(chapter) {
     body.append(conceptWrap);
   }
 
+  const detail = renderDetail(chapter);
+  if (detail) {
+    body.append(detail);
+  }
+
   const caseSlot = el('div');
   const renderer = caseRenderers[chapter.case?.type];
   if (renderer) {
@@ -523,6 +603,11 @@ function renderChapter(chapter) {
     caseSlot.append(emptyState('这个章节的案例还在准备中。'));
   }
   body.append(caseSlot);
+
+  const experiment = renderExperiment(chapter);
+  if (experiment) {
+    body.append(experiment);
+  }
 
   if (chapter.code?.length) {
     const codeWrap = el('div', 'code-list');
@@ -537,6 +622,11 @@ function renderChapter(chapter) {
 
   if (chapter.quiz?.length) {
     body.append(renderQuiz(chapter));
+  }
+
+  const qa = renderQa(chapter);
+  if (qa) {
+    body.append(qa);
   }
 
   if (chapter.takeaway) {
